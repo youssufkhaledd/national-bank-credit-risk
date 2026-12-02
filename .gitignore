@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+tools/
+data/
+*.bat
+*.pdf
+phone_qr.png
+cloud_deploy/
