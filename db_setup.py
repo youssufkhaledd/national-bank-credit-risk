@@ -27,8 +27,8 @@ DATETIME_FMT = "%Y-%m-%d %H:%M:%S"
 # Shared helpers (used by the other modules)
 # --------------------------------------------------------------------------- #
 def get_connection(db_path=DB_PATH):
-    """Open a connection with dict-like rows and foreign keys enforced."""
-    conn = sqlite3.connect(db_path, check_same_thread=False)
+    """Open a connection with dict-like rows, busy timeout, and foreign keys enforced."""
+    conn = sqlite3.connect(db_path, timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn

@@ -518,9 +518,13 @@ PLOTLY_CFG = {"displayModeBar": False}
 # --------------------------------------------------------------------------- #
 # Database & Service Helpers
 # --------------------------------------------------------------------------- #
-@st.cache_resource
 def get_atm_service():
-    return ATMService(DB_PATH)
+    """Return a fresh, thread-safe ATMService per rerun (safe for concurrent cloud users)."""
+    svc_inst = ATMService(DB_PATH)
+    if "failed_pin_attempts" not in st.session_state:
+        st.session_state.failed_pin_attempts = {}
+    svc_inst._failed_pin_attempts = st.session_state.failed_pin_attempts
+    return svc_inst
 
 
 def load_pin_lookup():
@@ -540,19 +544,22 @@ def get_all_customers(conn):
                   cu.F_name || ' ' || cu.L_name AS customer_name,
                   a.acc_id, a.acc_number, a.acc_type, a.balance,
                   c.card_id, c.card_num, c.card_status,
-                  fp.data_source, fp.dataset_label
+                  fp.data_source, fp.dataset_label,
+                  ca.credit_score, ca.risk_level
            FROM customer cu
            JOIN account a ON a.customer_id = cu.ID
            JOIN ATM_card c ON c.acc_id = a.acc_id
            LEFT JOIN financial_profile fp ON fp.customer_id = cu.ID
+           LEFT JOIN credit_assessment ca ON ca.asse_id = (
+               SELECT MAX(asse_id) FROM credit_assessment WHERE customer_id = cu.ID
+           )
            ORDER BY cu.ID"""
     ).fetchall()
 
     records = []
     for r in rows:
-        latest = ce.get_latest_assessment(conn, r["customer_id"])
-        score = int(latest["credit_score"]) if latest else 600
-        risk = latest["risk_level"] if latest else "Medium"
+        score = int(r["credit_score"]) if r["credit_score"] is not None else 600
+        risk = r["risk_level"] if r["risk_level"] else ce.risk_level_for(score)
         records.append({
             "customer_id": r["customer_id"],
             "customer_name": r["customer_name"],
