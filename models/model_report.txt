@@ -1,0 +1,1 @@
+Trained HistGradientBoostingClassifier on 100,000 Kaggle rows (Accuracy: 69.6%, Macro F1: 0.690).
