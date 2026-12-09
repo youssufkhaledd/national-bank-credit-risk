@@ -21,7 +21,7 @@ Run:
     streamlit run app.py
 """
 
-import csv
+import html
 import os
 
 import pandas as pd
@@ -68,7 +68,14 @@ st.markdown(
         color: var(--text-main);
     }
 
-    /* Hide default Streamlit chrome so it feels like a custom web application */
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+    .nowrap {
+        white-space: nowrap;
+    }
+
+    /* Hide default Streamlit chrome */
     #MainMenu, footer, [data-testid="stDeployButton"], .stAppDeployButton,
     [data-testid="stToolbar"], [data-testid="stDecoration"] {
         display: none !important;
@@ -82,9 +89,10 @@ st.markdown(
     .stApp {
         background: linear-gradient(180deg, #EEF3F8 0%, #F8FAFC 45%, #F1F5F9 100%);
     }
+    /* Generous bottom clearance (84px) so Streamlit Cloud's fixed "Manage app" badge never overlaps footer/controls */
     .block-container {
         padding-top: 1.25rem !important;
-        padding-bottom: 2.5rem !important;
+        padding-bottom: 84px !important;
         max-width: 1360px;
     }
 
@@ -97,7 +105,7 @@ st.markdown(
             radial-gradient(circle at 18% 90%, rgba(14, 116, 144, 0.35) 0%, transparent 48%),
             linear-gradient(125deg, #061529 0%, #0B2545 55%, #0D3B5E 100%);
         border-radius: 20px;
-        padding: 24px 30px;
+        padding: 22px 28px;
         margin-bottom: 20px;
         color: #FFFFFF;
         border: 1px solid rgba(201, 168, 76, 0.32);
@@ -106,7 +114,7 @@ st.markdown(
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 18px;
+        gap: 16px;
     }
     .bank-hero::after {
         content: "";
@@ -115,9 +123,9 @@ st.markdown(
         height: 3px;
         background: linear-gradient(90deg, #C9A84C 0%, #E8C97A 35%, #0E7490 100%);
     }
-    .bank-hero-left { display: flex; align-items: center; gap: 18px; }
+    .bank-hero-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
     .bank-emblem {
-        width: 56px; height: 56px; border-radius: 15px;
+        width: 54px; height: 54px; border-radius: 15px;
         background: linear-gradient(145deg, #E8C97A 0%, #C9A84C 60%, #A6832D 100%);
         color: #061529;
         font-weight: 800; font-size: 20px; letter-spacing: -0.02em;
@@ -137,11 +145,11 @@ st.markdown(
         display: inline-block;
     }
     .bank-hero h1 {
-        margin: 0; font-size: 1.52rem; font-weight: 800;
+        margin: 0; font-size: 1.48rem; font-weight: 800;
         letter-spacing: -0.02em; color: #FFFFFF; line-height: 1.2;
     }
     .bank-hero p {
-        margin: 5px 0 0; font-size: 0.85rem; color: #CBD5E1; font-weight: 400;
+        margin: 5px 0 0; font-size: 0.84rem; color: #CBD5E1; font-weight: 400;
     }
     .hero-right {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -151,15 +159,14 @@ st.markdown(
         border: 1px solid rgba(232, 201, 122, 0.55);
         border-radius: 12px;
         padding: 8px 14px;
-        text-align: right;
     }
     .fx-pill-label {
-        font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.08em;
+        font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em;
         color: #E8C97A; font-weight: 700; display: block;
     }
     .fx-pill-val {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.95rem; font-weight: 700; color: #FFFFFF;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.94rem; font-weight: 700; color: #FFFFFF;
     }
     .model-pill {
         background: rgba(255, 255, 255, 0.09);
@@ -168,71 +175,113 @@ st.markdown(
         padding: 8px 13px;
     }
     .model-pill-label {
-        font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.08em;
+        font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em;
         color: #94A3B8; font-weight: 700; display: block;
     }
     .model-pill-val {
         font-size: 0.84rem; font-weight: 700; color: #F8FAFC;
     }
 
-    /* Segmented Navigation Tabs (Top-Level) */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
-        background: #FFFFFF;
-        padding: 6px;
-        border-radius: 14px;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-        margin-bottom: 18px;
-        border-bottom: 1px solid #E2E8F0 !important;
+    /* =====================================================================
+       HIGH-SPECIFICITY SEGMENTED NAVIGATION TABS
+       Matches React-Aria (<div data-testid="stTab" role="tab">) AND legacy
+       BaseWeb (<button data-baseweb="tab">) across all Streamlit versions
+       ===================================================================== */
+    .stApp .stTabs [role="tablist"],
+    .stApp .stTabs [data-baseweb="tab-list"] {
+        gap: 6px !important;
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        padding: 6px !important;
+        border-radius: 14px !important;
+        border: 1px solid #E2E8F0 !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+        margin-bottom: 18px !important;
     }
-    .stTabs button[data-baseweb="tab"] {
+    .stApp .stTabs [role="tablist"] [role="tab"],
+    .stApp .stTabs [data-baseweb="tab-list"] [role="tab"],
+    .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"] {
         height: auto !important;
-        padding: 10px 22px !important;
-        padding-left: 22px !important;
-        padding-right: 22px !important;
+        padding: 10px 20px !important;
         border-radius: 10px !important;
         font-weight: 600 !important;
         font-size: 0.88rem !important;
-        color: #475569 !important;
+        color: #334155 !important;
         background: transparent !important;
-        border: none !important;
-        transition: all 0.18s ease;
+        background-color: transparent !important;
+        border: 1px solid transparent !important;
+        cursor: pointer !important;
+        transition: all 0.16s ease !important;
     }
-    .stTabs button[data-baseweb="tab"]:hover {
+    .stApp .stTabs [role="tablist"] [role="tab"] *,
+    .stApp .stTabs [data-baseweb="tab-list"] [role="tab"] *,
+    .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"] * {
+        color: #334155 !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+    }
+    .stApp .stTabs [role="tablist"] [role="tab"]:hover,
+    .stApp .stTabs [data-baseweb="tab-list"] [role="tab"]:hover,
+    .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"]:hover {
         color: #0B2545 !important;
         background: #F1F5F9 !important;
+        background-color: #F1F5F9 !important;
     }
-    .stTabs button[aria-selected="true"] {
-        background: linear-gradient(135deg, #0B2545 0%, #0E7490 100%) !important;
+    /* Active Top-Level Tab: Strong Deep Navy Fill + Crisp White Text */
+    .stApp .stTabs [role="tablist"] [role="tab"][aria-selected="true"],
+    .stApp .stTabs [data-baseweb="tab-list"] [role="tab"][aria-selected="true"],
+    .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"][aria-selected="true"] {
+        background: #0B2545 !important;
+        background-color: #0B2545 !important;
+        background-image: linear-gradient(135deg, #0B2545 0%, #0E7490 100%) !important;
         color: #FFFFFF !important;
+        border: 1px solid #0B2545 !important;
         border-radius: 10px !important;
-        box-shadow: 0 4px 12px rgba(11, 37, 69, 0.22) !important;
+        box-shadow: 0 4px 12px rgba(11, 37, 69, 0.24) !important;
     }
-    .stTabs [aria-selected="true"] p {
+    .stApp .stTabs [role="tablist"] [role="tab"][aria-selected="true"] *,
+    .stApp .stTabs [data-baseweb="tab-list"] [role="tab"][aria-selected="true"] *,
+    .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"][aria-selected="true"] * {
         color: #FFFFFF !important;
         font-weight: 700 !important;
     }
-    .stTabs [data-baseweb="tab-highlight"],
-    .stTabs [data-baseweb="tab-border"] {
+    .stApp .stTabs [data-baseweb="tab-highlight"],
+    .stApp .stTabs [data-baseweb="tab-border"],
+    .stApp .stTabs .react-aria-SelectionIndicator,
+    .stApp .stTabs [role="tablist"] > div[aria-hidden="true"] {
         display: none !important;
+        background: transparent !important;
+        height: 0 !important;
     }
 
-    /* Lighter Secondary Style for Nested Sub-Tabs */
-    .stTabs .stTabs [data-baseweb="tab-list"] {
-        background: #E9F0F6;
-        border: 1px solid #D5E2EE;
-        padding: 5px;
-        border-radius: 12px;
-        box-shadow: none;
+    /* Secondary Style for Nested Sub-Tabs (Crisp White Pill on Slate Track) */
+    .stApp .stTabs [role="tabpanel"] [role="tablist"],
+    .stApp .stTabs .stTabs [role="tablist"],
+    .stApp .stTabs .stTabs [data-baseweb="tab-list"] {
+        background: #E8EFF6 !important;
+        background-color: #E8EFF6 !important;
+        border: 1px solid #D5E2EE !important;
+        padding: 5px !important;
+        border-radius: 12px !important;
+        box-shadow: none !important;
     }
-    .stTabs .stTabs [aria-selected="true"] {
+    .stApp .stTabs [role="tabpanel"] [role="tablist"] [role="tab"][aria-selected="true"],
+    .stApp .stTabs .stTabs [role="tablist"] [role="tab"][aria-selected="true"],
+    .stApp .stTabs .stTabs [data-baseweb="tab-list"] [role="tab"][aria-selected="true"],
+    .stApp .stTabs .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"][aria-selected="true"] {
         background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        background-image: none !important;
         color: #0B2545 !important;
+        border: 1px solid #CBD5E1 !important;
         box-shadow: 0 2px 8px rgba(11, 37, 69, 0.10) !important;
     }
-    .stTabs .stTabs [aria-selected="true"] p {
+    .stApp .stTabs [role="tabpanel"] [role="tablist"] [role="tab"][aria-selected="true"] *,
+    .stApp .stTabs .stTabs [role="tablist"] [role="tab"][aria-selected="true"] *,
+    .stApp .stTabs .stTabs [data-baseweb="tab-list"] [role="tab"][aria-selected="true"] *,
+    .stApp .stTabs .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"][aria-selected="true"] * {
         color: #0B2545 !important;
+        font-weight: 700 !important;
     }
 
     /* Elevated White Cards (st.container(border=True)) */
@@ -244,37 +293,50 @@ st.markdown(
         box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.06) !important;
     }
 
-    /* Executive Metric Cards */
-    div[data-testid="stMetric"] {
+    /* Custom Semantic Executive KPI Cards (Replaces misleading st.metric green up arrows) */
+    .kpi-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-top: 3px solid #0E7490;
         border-radius: 14px;
         padding: 15px 16px;
+        min-height: 112px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
         box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        margin-bottom: 12px;
+        font-variant-numeric: tabular-nums;
     }
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.10);
-    }
-    div[data-testid="stMetricLabel"] > div {
-        color: #64748B !important;
-        font-size: 0.72rem !important;
+    .kpi-card.kpi-positive { border-top-color: #059669; }
+    .kpi-card.kpi-warning  { border-top-color: #D97706; }
+    .kpi-card.kpi-danger   { border-top-color: #DC2626; }
+    .kpi-label {
+        color: #64748B;
+        font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        font-weight: 700 !important;
+        font-weight: 700;
+        line-height: 1.3;
     }
-    div[data-testid="stMetricValue"] > div {
-        color: #0B2545 !important;
-        font-weight: 800 !important;
-        font-size: 1.32rem !important;
+    .kpi-value {
+        color: #0B2545;
+        font-weight: 800;
+        font-size: 1.38rem;
         letter-spacing: -0.02em;
+        line-height: 1.25;
+        margin: 4px 0 6px;
+        word-break: break-word;
     }
-    div[data-testid="stMetricDelta"] {
-        font-size: 0.78rem !important;
-        font-weight: 600 !important;
+    .kpi-sub {
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.35;
     }
+    .kpi-sub-neutral  { color: #64748B; }
+    .kpi-sub-positive { color: #059669; }
+    .kpi-sub-warning  { color: #B45309; }
+    .kpi-sub-danger   { color: #B91C1C; }
 
     /* Primary & Secondary Buttons */
     .stButton > button, .stFormSubmitButton > button {
@@ -327,7 +389,7 @@ st.markdown(
         border: 1px solid #E2E8F0;
     }
 
-    /* Custom HTML Components */
+    /* Custom HTML Section Typography */
     .section-eyebrow {
         font-size: 0.72rem;
         text-transform: uppercase;
@@ -348,6 +410,7 @@ st.markdown(
         color: #64748B;
         line-height: 1.5;
         margin-bottom: 12px;
+        font-variant-numeric: tabular-nums;
     }
 
     /* Realistic Platinum ATM Debit Card */
@@ -359,7 +422,7 @@ st.markdown(
             linear-gradient(135deg, #061529 0%, #0D2E54 55%, #0E6680 100%);
         color: #FFFFFF;
         border-radius: 18px;
-        padding: 22px 24px;
+        padding: 20px 22px;
         border: 1px solid rgba(232, 201, 122, 0.45);
         box-shadow: 0 16px 32px -10px rgba(6, 21, 41, 0.38);
         margin-bottom: 16px;
@@ -386,36 +449,144 @@ st.markdown(
     }
     .card-footer {
         display: flex; justify-content: space-between; align-items: flex-end;
-        font-size: 0.75rem; color: #CBD5E1;
+        font-size: 0.75rem; color: #CBD5E1; gap: 8px;
     }
 
-    /* Live FX Ticker Cards */
+    /* Responsive Demo Credentials Table (Zero horizontal scroll at 860px / 390px) */
+    .demo-creds-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 6px;
+    }
+    .demo-cred-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.80rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .demo-cred-card {
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        color: #0B2545;
+        font-size: 0.80rem;
+    }
+    .demo-cred-pin {
+        background: #E0F2FE;
+        color: #0B2545;
+        border: 1px solid #BAE6FD;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-weight: 700;
+        font-size: 0.76rem;
+        white-space: nowrap;
+    }
+
+    /* Symmetrical FX Rate Cards: 4x1 on wide desktop, cleanly 2x2 below 1180px (never 3+1) */
     .fx-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
         margin-bottom: 14px;
+    }
+    @media (max-width: 1180px) {
+        .fx-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
     .fx-tile {
         background: #F8FAFC;
         border: 1px solid #E2E8F0;
         border-radius: 12px;
-        padding: 10px 12px;
+        padding: 11px 12px;
+        font-variant-numeric: tabular-nums;
     }
     .fx-tile-top {
-        display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+        display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px;
     }
     .fx-code {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.78rem; font-weight: 800; color: #0B2545;
+        font-size: 0.75rem; font-weight: 800; color: #0B2545;
         background: #E0F2FE; padding: 2px 7px; border-radius: 6px;
+        letter-spacing: 0.03em;
     }
     .fx-rate-big {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 1.05rem; font-weight: 800; color: #0B2545;
+        font-size: 1.08rem; font-weight: 800; color: #0B2545;
+        font-variant-numeric: tabular-nums;
     }
     .fx-spread {
-        font-size: 0.70rem; color: #64748B; margin-top: 2px;
+        font-size: 0.72rem; color: #64748B; margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Refined Private-Banking FX Conversion Banner (Clean Sans-Serif + Tabular Nums) */
+    .fx-conv-banner {
+        background: linear-gradient(90deg, #F0F9FF 0%, #F8FAFC 100%);
+        border: 1px solid #BAE6FD;
+        border-left: 4px solid #0E7490;
+        border-radius: 12px;
+        padding: 13px 16px;
+        margin: 8px 0 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-variant-numeric: tabular-nums;
+    }
+    .fx-conv-main {
+        font-size: 0.94rem;
+        color: #334155;
+        font-weight: 500;
+        line-height: 1.45;
+    }
+    .fx-conv-amount {
+        font-weight: 800;
+        color: #0B2545;
+        white-space: nowrap;
+    }
+    .fx-conv-result {
+        font-weight: 800;
+        color: #0E7490;
+        font-size: 1.06rem;
+        white-space: nowrap;
+    }
+    .fx-conv-rate {
+        font-size: 0.80rem;
+        font-weight: 600;
+        color: #64748B;
+        white-space: nowrap;
+    }
+
+    /* Financial Statement Totals Box (Altman Z-Score Clean Alignment) */
+    .stmt-summary {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
+    }
+    .stmt-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.81rem;
+        padding: 3px 0;
+        color: #475569;
+    }
+    .stmt-row + .stmt-row {
+        border-top: 1px dashed #E2E8F0;
+    }
+    .stmt-row strong {
+        color: #0B2545;
+        font-weight: 700;
     }
 
     /* Authenticated Session Banner */
@@ -423,10 +594,10 @@ st.markdown(
         background: linear-gradient(125deg, #071930 0%, #0E345A 65%, #0E7490 100%);
         color: #FFFFFF;
         border-radius: 16px;
-        padding: 20px 24px;
+        padding: 18px 22px;
         border-left: 5px solid #C9A84C;
         box-shadow: 0 10px 26px -8px rgba(7, 25, 48, 0.25);
-        margin-bottom: 16px;
+        margin-bottom: 12px;
     }
 
     /* Equation Display Strip */
@@ -436,16 +607,17 @@ st.markdown(
         border-left: 4px solid #0E7490;
         border-radius: 12px;
         padding: 13px 18px;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.88rem;
-        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.90rem;
+        font-weight: 700;
         color: #0B2545;
         margin-bottom: 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px 14px;
     }
 
     /* Status & Category Pills */
@@ -491,6 +663,40 @@ st.markdown(
         gap: 10px;
         font-size: 0.76rem;
         color: #64748B;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Equal-Height Cards (No Clipping / Overflow on Mobile) */
+    @media (min-width: 901px) {
+        .st-key-el_left_card,
+        .st-key-el_right_card {
+            min-height: 605px !important;
+        }
+    }
+
+    /* Mobile & Tablet Responsiveness (<= 900px: prevent inner scrollbars in fixed-height desktop cards) */
+    @media (max-width: 900px) {
+        [data-testid="stVerticalBlockBorderWrapper"],
+        [data-testid="stVerticalBlockBorderWrapper"] > div {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+    }
+
+    /* Mobile Responsiveness (390px) */
+    @media (max-width: 640px) {
+        .bank-hero { padding: 18px 18px; border-radius: 16px; }
+        .bank-hero h1 { font-size: 1.22rem; }
+        .stApp .stTabs [role="tablist"] [role="tab"],
+        .stApp .stTabs [data-baseweb="tab-list"] [role="tab"],
+        .stApp .stTabs [data-baseweb="tab-list"] [data-baseweb="tab"] {
+            padding: 8px 12px !important;
+            font-size: 0.80rem !important;
+        }
+        .kpi-card { min-height: 98px; padding: 13px 14px; }
+        .kpi-value { font-size: 1.24rem; }
+        .card-digits { font-size: 0.90rem; letter-spacing: 0.09em; }
     }
     </style>
     """,
@@ -514,6 +720,53 @@ FX_RATES = [
 EGP_PER_UNIT = {"EGP": 1.0, **{r["Code"]: r["Mid_EGP"] for r in FX_RATES}}
 PLOTLY_CFG = {"displayModeBar": False}
 
+ALTMAN_SHORT_LABELS = {
+    "Arabic Manufacturing Ltd. (Lecture Case — Safe Zone)": "Arabic Mfg. Ltd. (Safe Zone · Z=3.43)",
+    "Nile Logistics & Transport Co. (Grey Zone Case)": "Nile Logistics Co. (Grey Zone)",
+    "Delta Textiles Corp. (Distress Zone Case)": "Delta Textiles Corp. (Distress Zone)",
+}
+
+
+# --------------------------------------------------------------------------- #
+# UI Helper Components
+# --------------------------------------------------------------------------- #
+def render_kpi_card(label, value, subtext="", tone="neutral"):
+    """Semantic KPI card with tabular numbers and zero misleading arrows."""
+    card_cls = f"kpi-card kpi-{tone}" if tone in ("positive", "warning", "danger") else "kpi-card"
+    sub_cls = f"kpi-sub kpi-sub-{tone}" if tone in ("positive", "warning", "danger") else "kpi-sub kpi-sub-neutral"
+    sub_html = f'<div class="{sub_cls}">{html.escape(str(subtext))}</div>' if subtext else '<div class="kpi-sub">&nbsp;</div>'
+    st.markdown(
+        f'<div class="{card_cls}">'
+        f'<div class="kpi-label">{html.escape(str(label))}</div>'
+        f'<div class="kpi-value">{html.escape(str(value))}</div>'
+        f'{sub_html}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def tone_for_iscore_category(cat):
+    if cat in ("Outstanding", "Very Good"):
+        return "positive"
+    if cat in ("Satisfactory", "Below Satisfactory"):
+        return "warning"
+    return "danger"
+
+
+def tone_for_risk(risk):
+    return {"Low": "positive", "Medium": "warning", "High": "danger"}.get(risk, "neutral")
+
+
+def short_atm_name(location):
+    """Shorten ATM locations so dropdowns stay crisp on 390px mobile viewports."""
+    mapping = {
+        "Main Branch - Downtown": "Downtown Branch",
+        "City Mall - Level 1": "City Mall L1",
+        "International Airport - Terminal 2": "Airport T2",
+        "University Campus - North Gate": "Campus Gate",
+    }
+    return mapping.get(location, location.split(" - ")[0])
+
 
 # --------------------------------------------------------------------------- #
 # Database & Service Helpers
@@ -527,18 +780,8 @@ def get_atm_service():
     return svc_inst
 
 
-def load_pin_lookup():
-    pins = {c["card"][0]: c["card"][1] for c in CUSTOMERS}
-    csv_path = os.path.join(BASE_DIR, "dataset_credentials.csv")
-    if os.path.exists(csv_path):
-        with open(csv_path, newline="", encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                pins[row["card_num"]] = row["pin"]
-    return pins
-
-
 def get_all_customers(conn):
-    pins = load_pin_lookup()
+    """Fetch all customers and their latest credit assessment without exposing plaintext PINs."""
     rows = conn.execute(
         """SELECT cu.ID AS customer_id,
                   cu.F_name || ' ' || cu.L_name AS customer_name,
@@ -569,8 +812,9 @@ def get_all_customers(conn):
             "balance": float(r["balance"]),
             "card_id": r["card_id"],
             "card_num": r["card_num"],
+            "masked_card": mask_card(r["card_num"]),
+            "card_last4": r["card_num"][-4:],
             "card_status": r["card_status"],
-            "pin": pins.get(r["card_num"], "----"),
             "credit_score": score,
             "iscore_category": ce.iscore_category(score),
             "risk_level": risk,
@@ -627,7 +871,7 @@ def show_tx_feedback(res):
 
 
 # --------------------------------------------------------------------------- #
-# Plotly Executive Charts (Clean, Modebar-Free, Consistent Typography)
+# Plotly Executive Charts (Clean, Modebar-Free, Overlap-Free Legends)
 # --------------------------------------------------------------------------- #
 def plot_iscore_gauge(score, title="Egyptian Credit Bureau I-Score"):
     cat = ce.iscore_category(score)
@@ -636,7 +880,7 @@ def plot_iscore_gauge(score, title="Egyptian Credit Bureau I-Score"):
         go.Indicator(
             mode="gauge+number",
             value=score,
-            number={"font": {"size": 46, "color": "#0B2545", "family": "Plus Jakarta Sans"}},
+            number={"font": {"size": 44, "color": "#0B2545", "family": "Plus Jakarta Sans"}},
             title={
                 "text": f"<b>{title}</b><br><span style='font-size:13px;color:{bar_color};font-weight:700;'>{cat} (Scale 300–850)</span>",
                 "font": {"size": 14, "color": "#475569"},
@@ -660,8 +904,8 @@ def plot_iscore_gauge(score, title="Egyptian Credit Bureau I-Score"):
         )
     )
     fig.update_layout(
-        height=275,
-        margin=dict(l=46, r=46, t=64, b=14),
+        height=335,
+        margin=dict(l=46, r=46, t=68, b=18),
         paper_bgcolor="rgba(0,0,0,0)",
         font={"family": "Plus Jakarta Sans"},
     )
@@ -669,7 +913,13 @@ def plot_iscore_gauge(score, title="Egyptian Credit Bureau I-Score"):
 
 
 def plot_iscore_weights_donut(pillars):
-    labels = [f"{p['label']} ({p['weight_pct']}%)" for p in pillars]
+    short_names = [
+        "Payment History (35%)",
+        "Utilization (30%)",
+        "History Length (15%)",
+        "Credit Mix (10%)",
+        "New Credit (10%)",
+    ]
     weights = [p["weight_pct"] for p in pillars]
     earned_text = [f"{p['points']:.1f} / {p['max_points']:.1f} pts ({p['score_pct']:.0f}%)" for p in pillars]
     colors = ["#065F46", "#D97706", "#EA580C", "#0284C7", "#16A34A"]
@@ -677,9 +927,10 @@ def plot_iscore_weights_donut(pillars):
     fig = go.Figure(
         data=[
             go.Pie(
-                labels=labels,
+                labels=short_names,
                 values=weights,
-                hole=0.56,
+                hole=0.55,
+                domain=dict(y=[0.18, 1.0]),
                 textinfo="percent",
                 textfont={"size": 12, "color": "#FFFFFF"},
                 hovertext=earned_text,
@@ -690,10 +941,10 @@ def plot_iscore_weights_donut(pillars):
         ]
     )
     fig.update_layout(
-        height=275,
-        margin=dict(l=12, r=12, t=42, b=12),
-        title={"text": "<b>Official I-Score 5-Pillar Weights (100%)</b>", "x": 0.48, "font": {"size": 13.5, "color": "#0B2545"}},
-        legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02, font=dict(size=11)),
+        height=335,
+        margin=dict(l=14, r=14, t=44, b=90),
+        title={"text": "<b>I-Score 5-Pillar Weights (100%)</b>", "x": 0.5, "xanchor": "center", "font": {"size": 13.5, "color": "#0B2545"}},
+        legend=dict(orientation="h", yanchor="top", y=-0.06, xanchor="center", x=0.5, font=dict(size=10.5)),
         paper_bgcolor="rgba(0,0,0,0)",
         font={"family": "Plus Jakarta Sans"},
     )
@@ -717,8 +968,8 @@ def plot_iscore_pillar_bars(pillars):
     ))
     fig.update_layout(
         barmode="stack",
-        height=265,
-        margin=dict(l=12, r=18, t=54, b=20),
+        height=275,
+        margin=dict(l=12, r=18, t=58, b=22),
         title={"text": "<b>Pillar Contribution Breakdown (Earned vs. Max 550 Points)</b>", "y": 0.96, "font": {"size": 13.5, "color": "#0B2545"}},
         xaxis_title="Points Above 300 Floor",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -737,7 +988,7 @@ def plot_altman_z_zones(z_score):
         go.Indicator(
             mode="number+gauge",
             value=z_score,
-            number={"valueformat": ".4f", "font": {"size": 36, "color": "#0B2545", "family": "Plus Jakarta Sans"}},
+            number={"valueformat": ".4f", "font": {"size": 34, "color": "#0B2545", "family": "Plus Jakarta Sans"}},
             gauge={
                 "shape": "bullet",
                 "axis": {"range": [0, max_axis], "tickvals": [0, 1.8, 3.0, 4.0], "tickfont": {"size": 12}},
@@ -752,12 +1003,12 @@ def plot_altman_z_zones(z_score):
             },
         )
     )
-    fig.add_annotation(x=0.18, y=1.18, xref="paper", yref="paper", text="<b>Distress Zone (&lt; 1.8)</b>", showarrow=False, font=dict(color="#C2410C", size=12))
-    fig.add_annotation(x=0.52, y=1.18, xref="paper", yref="paper", text="<b>Grey Zone (1.8 – 3.0)</b>", showarrow=False, font=dict(color="#475569", size=12))
-    fig.add_annotation(x=0.84, y=1.18, xref="paper", yref="paper", text="<b>Safe Zone (&gt; 3.0)</b>", showarrow=False, font=dict(color="#15803D", size=12))
+    fig.add_annotation(x=0.16, y=1.20, xref="paper", yref="paper", text="<b>Distress (&lt; 1.8)</b>", showarrow=False, font=dict(color="#C2410C", size=11.5))
+    fig.add_annotation(x=0.50, y=1.20, xref="paper", yref="paper", text="<b>Grey (1.8–3.0)</b>", showarrow=False, font=dict(color="#475569", size=11.5))
+    fig.add_annotation(x=0.84, y=1.20, xref="paper", yref="paper", text="<b>Safe (&gt; 3.0)</b>", showarrow=False, font=dict(color="#15803D", size=11.5))
     fig.update_layout(
         height=175,
-        margin=dict(l=20, r=20, t=42, b=24),
+        margin=dict(l=20, r=20, t=44, b=24),
         paper_bgcolor="rgba(0,0,0,0)",
         font={"family": "Plus Jakarta Sans"},
     )
@@ -779,8 +1030,8 @@ def plot_altman_contributions(ratios):
         )
     )
     fig.update_layout(
-        height=275,
-        margin=dict(l=16, r=16, t=44, b=24),
+        height=280,
+        margin=dict(l=16, r=16, t=46, b=24),
         title={"text": "<b>Weighted Ratio Contribution to Z-Score</b>", "font": {"size": 13.5, "color": "#0B2545"}},
         yaxis_title="Weighted Value",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -852,17 +1103,17 @@ with tab1:
                     <div class="platinum-card">
                       <div class="platinum-top">
                         <span class="platinum-brand">NATIONAL BANK PLATINUM ATM</span>
-                        <span class="pill pill-green" style="font-size:0.68rem;padding:2px 9px;">● {active_atm['ATM_status']}</span>
+                        <span class="pill pill-green" style="font-size:0.68rem;padding:2px 9px;">● {html.escape(active_atm['ATM_status'])}</span>
                       </div>
                       <div class="emv-row">
                         <div class="emv-chip"></div>
-                        <span style="font-size:0.74rem;letter-spacing:0.1em;color:#E8C97A;font-weight:700;">CONTACTLESS • EMV</span>
+                        <span style="font-size:0.74rem;letter-spacing:0.1em;color:#E8C97A;font-weight:700;">CONTACTLESS &bull; EMV</span>
                       </div>
                       <div class="card-digits">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</div>
                       <div class="card-footer">
                         <div>
                           <div style="font-size:0.62rem;text-transform:uppercase;color:#94A3B8;">ACTIVE TERMINAL</div>
-                          <div style="font-weight:600;color:#FFFFFF;">{active_atm['ATM_location']}</div>
+                          <div style="font-weight:600;color:#FFFFFF;">{html.escape(active_atm['ATM_location'])}</div>
                         </div>
                         <div style="text-align:right;">
                           <div style="font-size:0.62rem;text-transform:uppercase;color:#94A3B8;">SECURITY</div>
@@ -896,24 +1147,31 @@ with tab1:
                             st.error(f"Access Denied: {exc}")
 
                 with st.expander("Demo Testing Cards (Card Number & PIN Only)", expanded=False):
-                    st.caption("No account balances or risk levels are exposed before login:")
-                    st.code(
-                        "Card 1: 4000123456789010  |  PIN: 1234\n"
-                        "Card 2: 4000234567890123  |  PIN: 2345\n"
-                        "Card 3: 4000345678901234  |  PIN: 3456",
-                        language="text",
-                    )
+                    st.caption("For testing convenience — no balances or risk levels are exposed before login:")
+                    demo_rows_html = '<div class="demo-creds-list">'
+                    for idx, cust in enumerate(CUSTOMERS, start=1):
+                        cnum, cpin = cust["card"]
+                        formatted_card = f"{cnum[0:4]} {cnum[4:8]} {cnum[8:12]} {cnum[12:16]}"
+                        demo_rows_html += (
+                            f'<div class="demo-cred-row">'
+                            f'<span style="font-weight:700;color:#475569;">Card {idx}</span>'
+                            f'<span class="demo-cred-card">{formatted_card}</span>'
+                            f'<span class="demo-cred-pin">PIN: {cpin}</span>'
+                            f'</div>'
+                        )
+                    demo_rows_html += '</div>'
+                    st.markdown(demo_rows_html, unsafe_allow_html=True)
 
         with col_fx:
             with st.container(border=True):
                 st.markdown(
                     '<div class="section-eyebrow">Treasury &amp; Foreign Exchange</div>'
                     '<div class="section-heading">Foreign Currency Exchange Rates in Egyptian Pound (EGP)</div>'
-                    '<div class="section-desc">Official ATM exchange board benchmarked at <b>1 USD = 54.00 EGP</b> (Buy <code>53.85 EGP</code> / Sell <code>54.15 EGP</code>).</div>',
+                    '<div class="section-desc">Official ATM exchange board benchmarked at <strong style="color:#0B2545;">1 USD = 54.00 EGP</strong> &nbsp;&middot;&nbsp; Buy <strong style="color:#0B2545;">53.85 EGP</strong> &nbsp;/&nbsp; Sell <strong style="color:#0B2545;">54.15 EGP</strong></div>',
                     unsafe_allow_html=True,
                 )
 
-                # Top 4 FX Highlight Tiles
+                # Symmetrical 4x1 (wide) -> 2x2 (<= 1180px) FX Highlight Tiles
                 tiles_html = '<div class="fx-grid">'
                 for item in FX_RATES[:4]:
                     tiles_html += (
@@ -921,7 +1179,7 @@ with tab1:
                         f'<div class="fx-tile-top"><span class="fx-code">{item["Code"]}</span>'
                         f'<span style="font-size:0.72rem;color:#64748B;font-weight:600;">{item["Currency"]}</span></div>'
                         f'<div class="fx-rate-big">{item["Mid_EGP"]:.2f} <span style="font-size:0.72rem;color:#64748B;">EGP</span></div>'
-                        f'<div class="fx-spread">Buy {item["ATM Buy (EGP)"]:.2f} &bull; Sell {item["ATM Sell (EGP)"]:.2f}</div>'
+                        f'<div class="fx-spread">Buy {item["ATM Buy (EGP)"]:.2f} &middot; Sell {item["ATM Sell (EGP)"]:.2f}</div>'
                         f'</div>'
                     )
                 tiles_html += '</div>'
@@ -940,9 +1198,14 @@ with tab1:
                 converted_val = conv_amt * rate
                 st.markdown(
                     f"""
-                    <div class="formula-strip" style="margin-top:6px;margin-bottom:14px;">
-                      <span>Live Conversion: <strong>{money(conv_amt)} {from_curr}</strong> &nbsp;=&nbsp; <strong style="color:#0E7490;font-size:1.05rem;">{money(converted_val)} {to_curr}</strong></span>
-                      <span style="font-size:0.78rem;color:#64748B;">1 {from_curr} = {rate:.4f} {to_curr}</span>
+                    <div class="fx-conv-banner">
+                      <div class="fx-conv-main">
+                        Live Conversion:
+                        <span class="fx-conv-amount">{money(conv_amt)}&nbsp;{from_curr}</span>
+                        &nbsp;=&nbsp;
+                        <span class="fx-conv-result">{money(converted_val)}&nbsp;{to_curr}</span>
+                      </div>
+                      <div class="fx-conv-rate">1&nbsp;{from_curr} = {rate:.4f}&nbsp;{to_curr}</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -969,17 +1232,17 @@ with tab1:
         bal_usd = profile["balance"]
         bal_egp = bal_usd * EGP_PER_UNIT["USD"]
 
-        hdr_l, hdr_r = st.columns([4.4, 1])
+        hdr_l, hdr_r = st.columns([4.4, 1], vertical_alignment="center", gap="medium")
         with hdr_l:
             st.markdown(
                 f"""
-                <div class="session-banner">
+                <div class="session-banner" style="margin-bottom:0;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
                       <div style="font-size:0.72rem;letter-spacing:0.1em;color:#E8C97A;font-weight:700;">VERIFIED CARDHOLDER SESSION</div>
-                      <div style="font-size:1.38rem;font-weight:800;margin-top:2px;">{s.customer_name}</div>
+                      <div style="font-size:1.36rem;font-weight:800;margin-top:2px;">{html.escape(s.customer_name)}</div>
                       <div style="font-size:0.82rem;color:#CBD5E1;margin-top:4px;">
-                        Account <b>{s.acc_number}</b> ({s.acc_type}) &nbsp;&bull;&nbsp; Card <b>{mask_card(s.card_num)}</b> &nbsp;&bull;&nbsp; Terminal: {s.atm_location}
+                        Account <b>{html.escape(s.acc_number)}</b> ({html.escape(s.acc_type)}) &nbsp;&bull;&nbsp; Card <b>{mask_card(s.card_num)}</b> &nbsp;&bull;&nbsp; Terminal: {html.escape(s.atm_location)}
                       </div>
                     </div>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -992,26 +1255,34 @@ with tab1:
                 unsafe_allow_html=True,
             )
         with hdr_r:
-            st.write("")
-            st.write("")
             if st.button("Eject Card (Logout)", use_container_width=True, type="primary"):
                 st.session_state.atm_session = None
                 st.session_state.last_tx_result = None
                 st.rerun()
 
+        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+
         if st.session_state.last_tx_result is not None:
             show_tx_feedback(st.session_state.last_tx_result)
 
-        k1, k2, k3, k4, k5 = st.columns(5)
-        k1.metric("Available Balance", f"${money(bal_usd)}", f"{money(bal_egp)} EGP")
-        k2.metric("Egyptian I-Score", f"{latest['credit_score']} / 850", iscore_cat)
-        k3.metric("Dynamic Daily Limit", f"${money(profile['daily_limit'])}", f"{latest['risk_level']} Risk")
-        k4.metric("Remaining Today", f"${money(profile['remaining_today'])}", f"Used: ${money(profile['withdrawn_today'])}")
-        k5.metric(
-            "Smart Overdraft",
-            f"${money(profile['overdraft_available'])}" if profile["overdraft_eligible"] else "Not Eligible",
-            "Low Risk Only ($2k)" if profile["overdraft_eligible"] else "Score >= 700 Req.",
-        )
+        # Semantic KPI Cards (No misleading green up arrows)
+        k1, k2, k3, k4, k5 = st.columns(5, gap="small")
+        with k1:
+            render_kpi_card("Available Balance", f"${money(bal_usd)}", f"{money(bal_egp)} EGP (@ 54)", tone="neutral")
+        with k2:
+            render_kpi_card("Egyptian I-Score", f"{latest['credit_score']} / 850", iscore_cat, tone=tone_for_iscore_category(iscore_cat))
+        with k3:
+            render_kpi_card("Dynamic Daily Limit", f"${money(profile['daily_limit'])}", f"{latest['risk_level']} Risk Tier", tone=tone_for_risk(latest["risk_level"]))
+        with k4:
+            used_tone = "warning" if profile["withdrawn_today"] > 0 else "neutral"
+            render_kpi_card("Remaining Today", f"${money(profile['remaining_today'])}", f"Used today: ${money(profile['withdrawn_today'])}", tone=used_tone)
+        with k5:
+            if profile["overdraft_eligible"]:
+                od_sub = f"In use: ${money(profile['overdraft_in_use'])}" if profile["overdraft_in_use"] > 0 else "Low Risk Facility ($2,000)"
+                od_tone = "warning" if profile["overdraft_in_use"] > 0 else "positive"
+                render_kpi_card("Smart Overdraft", f"${money(profile['overdraft_available'])}", od_sub, tone=od_tone)
+            else:
+                render_kpi_card("Smart Overdraft", "Not Eligible", "Requires Score >= 700", tone="neutral")
 
         used_ratio = min(1.0, profile["withdrawn_today"] / max(profile["daily_limit"], 1.0))
         st.progress(
@@ -1023,15 +1294,15 @@ with tab1:
         g1, g2 = st.columns([1.0, 1.15], gap="medium")
         with g1:
             with st.container(border=True):
-                st.plotly_chart(plot_iscore_gauge(latest["credit_score"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_iscore_gauge(latest["credit_score"]), use_container_width=True, config=PLOTLY_CFG, key="atm_iscore_gauge")
         with g2:
             with st.container(border=True):
-                st.plotly_chart(plot_iscore_weights_donut(b["pillars"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_iscore_weights_donut(b["pillars"]), use_container_width=True, config=PLOTLY_CFG, key="atm_iscore_donut")
 
-        # 3 Elevated ATM Action Cards
+        # 3 Equal-Height Elevated ATM Action Cards
         act1, act2, act3 = st.columns(3, gap="medium")
         with act1:
-            with st.container(border=True):
+            with st.container(border=True, height=385):
                 st.markdown('<div class="section-eyebrow">Cash In</div><div class="section-heading">Deposit Cash</div>', unsafe_allow_html=True)
                 st.caption("Positive behavioral signal: **+5 I-Score pts** per successful deposit.")
                 with st.form("customer_deposit_form", border=False):
@@ -1044,7 +1315,7 @@ with tab1:
                             st.error(str(exc))
 
         with act2:
-            with st.container(border=True):
+            with st.container(border=True, height=385):
                 st.markdown('<div class="section-eyebrow">Cash Out</div><div class="section-heading">Withdraw Cash</div>', unsafe_allow_html=True)
                 if profile["overdraft_eligible"]:
                     st.caption(
@@ -1066,19 +1337,20 @@ with tab1:
                             st.error(str(exc))
 
         with act3:
-            with st.container(border=True):
+            with st.container(border=True, height=385):
                 st.markdown('<div class="section-eyebrow">Credit Settlement</div><div class="section-heading">Pay Active Credit / Loan</div>', unsafe_allow_html=True)
                 active_credits = [dict(r) for r in svc.get_active_credits(s)]
                 if not active_credits:
                     st.info("No active credit or overdraft obligations outstanding.")
+                    st.caption("Any Low-Risk Smart Overdraft used at the ATM will appear here for instant repayment.")
                 else:
-                    st.caption("Settling an `Active` loan flips its status to `Paid` and boosts Payment History.")
+                    st.caption("Settling an Active loan flips its status to Paid and boosts Payment History.")
                     with st.form("customer_repay_form", border=False):
-                        c_lbls = [f"#{c['history_id']} — {c['credit_type']} (${money(c['credit_acc'])})" for c in active_credits]
-                        ch_lbl = st.selectbox("Select Active Obligation", c_lbls)
+                        c_lbls = [f"#{c['history_id']} · {c['credit_type']} (${money(c['credit_acc'])})" for c in active_credits]
+                        ch_lbl = st.selectbox("Active Obligation", c_lbls)
                         ch_c = active_credits[c_lbls.index(ch_lbl)]
                         repay_full = st.checkbox("Pay full outstanding amount", value=True)
-                        part_amt = st.number_input("Or custom amount ($)", min_value=1.0, max_value=float(max(ch_c["credit_acc"], 1.0)), value=float(ch_c["credit_acc"]), step=50.0)
+                        part_amt = st.number_input("Custom amount ($)", min_value=1.0, max_value=float(max(ch_c["credit_acc"], 1.0)), value=float(ch_c["credit_acc"]), step=50.0)
                         if st.form_submit_button("Confirm Repayment", use_container_width=True):
                             try:
                                 st.session_state.last_tx_result = svc.repay_credit(s, ch_c["history_id"], None if repay_full else part_amt)
@@ -1086,9 +1358,10 @@ with tab1:
                             except ValueError as exc:
                                 st.error(str(exc))
 
+        # Equal-Height Bottom History Cards
         t_col1, t_col2 = st.columns([1.2, 1], gap="medium")
         with t_col1:
-            with st.container(border=True):
+            with st.container(border=True, height=390):
                 st.markdown('<div class="section-eyebrow">Statement</div><div class="section-heading">Personal ATM Transaction History</div>', unsafe_allow_html=True)
                 tx_rows = [dict(r) for r in svc.mini_statement(s, limit=25)]
                 if tx_rows:
@@ -1099,13 +1372,15 @@ with tab1:
                             "Type": r["tran_type"],
                             "Amount": f"${money(r['amount'])}",
                             "Status": r["tran_status"],
-                            "Terminal": r["ATM_location"],
+                            "Terminal": short_atm_name(r["ATM_location"]),
                         }
                         for r in tx_rows
-                    ]), use_container_width=True, hide_index=True)
+                    ]), use_container_width=True, hide_index=True, height=285)
+                else:
+                    st.info("No ATM transactions recorded yet.")
 
         with t_col2:
-            with st.container(border=True):
+            with st.container(border=True, height=390):
                 st.markdown('<div class="section-eyebrow">Credit Bureau</div><div class="section-heading">Personal Credit History</div>', unsafe_allow_html=True)
                 ch_rows = [dict(r) for r in profile["credit_records"]]
                 if ch_rows:
@@ -1117,9 +1392,9 @@ with tab1:
                             "Status": r["payment_status"],
                         }
                         for r in ch_rows
-                    ]), use_container_width=True, hide_index=True)
+                    ]), use_container_width=True, hide_index=True, height=220)
 
-                with st.expander("View 5-Pillar I-Score & AI/ML Benchmark Breakdown", expanded=False):
+                with st.expander("View 5-Pillar I-Score & AI Benchmark", expanded=False):
                     st.dataframe(pd.DataFrame([
                         {
                             "Pillar": p["label"],
@@ -1133,7 +1408,7 @@ with tab1:
                         pr = b["ml"]["probabilities"]
                         st.info(
                             f"AI/ML Benchmark (100k Kaggle Model): **{b['ml']['label']}** "
-                            f"(Good {pr.get('Good',0)*100:.1f}% • Standard {pr.get('Standard',0)*100:.1f}% • Poor {pr.get('Poor',0)*100:.1f}%)"
+                            f"(Good {pr.get('Good',0)*100:.1f}% · Standard {pr.get('Standard',0)*100:.1f}% · Poor {pr.get('Poor',0)*100:.1f}%)"
                         )
 
 
@@ -1142,9 +1417,9 @@ with tab1:
 # =========================================================================== #
 with tab2:
     m_tab1, m_tab2, m_tab3 = st.tabs([
-        "Method 1: Egyptian I-Score (Individual)",
-        "Method 2: Altman Z-Score (Corporate)",
-        "Expected Loss (PD × LGD × EAD)",
+        "Method 1: Egyptian I-Score",
+        "Method 2: Altman Z-Score",
+        "Expected Loss (EL)",
     ])
 
     # ----------------------------------------------------------------------- #
@@ -1163,13 +1438,13 @@ with tab2:
         with st.container(border=True):
             mode_iscore = st.radio(
                 "Assessment Mode:",
-                ["Inspect Existing Bank Customer (53 Live Profiles)", "Interactive What-If I-Score Simulator"],
+                ["Existing Bank Customer (53 Profiles)", "Interactive What-If I-Score Simulator"],
                 horizontal=True,
             )
-            if mode_iscore == "Inspect Existing Bank Customer (53 Live Profiles)":
+            if mode_iscore == "Existing Bank Customer (53 Profiles)":
                 cust_list = get_all_customers(conn)
                 cust_opts = [
-                    f"#{c['customer_id']} {c['customer_name']}  —  I-Score {c['credit_score']} ({c['iscore_category']})  •  ATM {c['risk_level']} Risk"
+                    f"#{c['customer_id']} {c['customer_name']} · I-Score {c['credit_score']} ({c['risk_level']})"
                     for c in cust_list
                 ]
                 chosen_idx = st.selectbox("Select Bank Customer Profile:", range(len(cust_opts)), format_func=lambda i: cust_opts[i])
@@ -1189,7 +1464,7 @@ with tab2:
                     w_days = st.slider("Avg Delay From Due Date (Days)", 0, 60, 4)
                 with sc2:
                     st.markdown("**B. Utilization (30%) & C. History Length (15%)**")
-                    w_util = st.slider("Credit Utilization Ratio (% — <30% optimal)", 0.0, 100.0, 24.0, step=1.0)
+                    w_util = st.slider("Credit Utilization Ratio (% · <30% optimal)", 0.0, 100.0, 24.0, step=1.0)
                     w_years = st.slider("Length of Credit History (Years)", 0.5, 25.0, 12.0, step=0.5)
                     st.markdown("**ATM Behavioral Activity**")
                     w_dep = st.slider("Successful ATM Deposits (+5 pts each)", 0, 10, 2)
@@ -1208,23 +1483,31 @@ with tab2:
                     atm_deposits=w_dep, atm_failed=w_fail,
                 )
 
-        ik1, ik2, ik3, ik4, ik5 = st.columns(5)
-        ik1.metric("Final I-Score", f"{res_iscore['score']} / 850")
-        ik2.metric("I-Score Category", res_iscore["iscore_category"])
-        ik3.metric("ATM Risk Tier", f"{res_iscore['risk_level']} Risk")
-        ik4.metric("Daily Limit", f"${money(ce.DAILY_WITHDRAWAL_LIMITS[res_iscore['risk_level']])}")
-        ik5.metric("Implied Annual PD", f"{res_iscore['implied_pd_pct']:.1f}%")
+        ik1, ik2, ik3, ik4, ik5 = st.columns(5, gap="small")
+        cat_tone = tone_for_iscore_category(res_iscore["iscore_category"])
+        r_tone = tone_for_risk(res_iscore["risk_level"])
+        pd_tone = "positive" if res_iscore["implied_pd_pct"] <= 1.5 else ("warning" if res_iscore["implied_pd_pct"] <= 7.5 else "danger")
+        with ik1:
+            render_kpi_card("Final I-Score", f"{res_iscore['score']} / 850", f"5-Pillar Base: {res_iscore['iscore_5factor']:.0f}", tone=cat_tone)
+        with ik2:
+            render_kpi_card("I-Score Category", res_iscore["iscore_category"], "Egyptian Credit Bureau", tone=cat_tone)
+        with ik3:
+            render_kpi_card("ATM Risk Tier", f"{res_iscore['risk_level']} Risk", "Overdraft Eligible" if res_iscore["risk_level"] == "Low" else "No Overdraft", tone=r_tone)
+        with ik4:
+            render_kpi_card("ATM Daily Limit", f"${money(ce.DAILY_WITHDRAWAL_LIMITS[res_iscore['risk_level']])}", "Dynamic Withdrawal Cap", tone="neutral")
+        with ik5:
+            render_kpi_card("Implied Annual PD", f"{res_iscore['implied_pd_pct']:.1f}%", "Default Probability", tone=pd_tone)
 
         ic1, ic2 = st.columns([1.0, 1.15], gap="medium")
         with ic1:
             with st.container(border=True):
-                st.plotly_chart(plot_iscore_gauge(res_iscore["score"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_iscore_gauge(res_iscore["score"]), use_container_width=True, config=PLOTLY_CFG, key="m1_iscore_gauge")
         with ic2:
             with st.container(border=True):
-                st.plotly_chart(plot_iscore_weights_donut(res_iscore["pillars"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_iscore_weights_donut(res_iscore["pillars"]), use_container_width=True, config=PLOTLY_CFG, key="m1_iscore_donut")
 
         with st.container(border=True):
-            st.plotly_chart(plot_iscore_pillar_bars(res_iscore["pillars"]), use_container_width=True, config=PLOTLY_CFG)
+            st.plotly_chart(plot_iscore_pillar_bars(res_iscore["pillars"]), use_container_width=True, config=PLOTLY_CFG, key="m1_iscore_bars")
 
         with st.container(border=True):
             st.markdown('<div class="section-eyebrow">Scoring Audit</div><div class="section-heading">5-Pillar Egyptian I-Score Breakdown</div>', unsafe_allow_html=True)
@@ -1251,8 +1534,8 @@ with tab2:
                 probs = ml_bench["probabilities"]
                 st.info(
                     f"Independent AI/ML Classifier Benchmark (Gradient Boosting on 100k Kaggle Rows): "
-                    f"**{ml_bench['label']}** — `P(Good)={probs.get('Good',0)*100:.1f}%`, "
-                    f"`P(Standard)={probs.get('Standard',0)*100:.1f}%`, `P(Poor)={probs.get('Poor',0)*100:.1f}%`"
+                    f"**{ml_bench['label']}** — Good {probs.get('Good',0)*100:.1f}% · "
+                    f"Standard {probs.get('Standard',0)*100:.1f}% · Poor {probs.get('Poor',0)*100:.1f}%"
                 )
 
         with st.container(border=True):
@@ -1276,7 +1559,7 @@ with tab2:
             """
             <div class="formula-strip">
               <span>Z = 1.2 X<sub>1</sub> + 1.4 X<sub>2</sub> + 3.3 X<sub>3</sub> + 0.6 X<sub>4</sub> + 0.99 X<sub>5</sub></span>
-              <span style="font-size:0.78rem;color:#475569;">Safe Zone: Z &gt; 3.0 &nbsp;&bull;&nbsp; Grey Zone: 1.8 – 3.0 &nbsp;&bull;&nbsp; Distress Zone: Z &lt; 1.8</span>
+              <span style="font-size:0.80rem;color:#475569;font-weight:600;">Safe: Z &gt; 3.0 &nbsp;&middot;&nbsp; Grey: 1.8–3.0 &nbsp;&middot;&nbsp; Distress: Z &lt; 1.8</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1284,21 +1567,23 @@ with tab2:
 
         with st.container(border=True):
             ap1, ap2 = st.columns([1.4, 1], gap="medium")
+            preset_keys = list(ce.ALTMAN_PRESETS.keys())
             with ap1:
                 preset_name = st.selectbox(
-                    "Corporate Financial Statement Preset:",
-                    list(ce.ALTMAN_PRESETS.keys()),
+                    "Corporate Financial Preset:",
+                    preset_keys,
                     index=0,
+                    format_func=lambda k: ALTMAN_SHORT_LABELS.get(k, k),
                 )
                 pr = ce.ALTMAN_PRESETS[preset_name]
             with ap2:
                 input_mode = st.radio(
                     "Financial Input Mode:",
-                    ["Full Balance Sheet & Income Statement", "Direct 7 Summary Inputs"],
+                    ["Full Financial Statements", "Direct 7 Summary Inputs"],
                     horizontal=True,
                 )
 
-            if input_mode == "Full Balance Sheet & Income Statement":
+            if input_mode == "Full Financial Statements":
                 bs1, bs2, inc = st.columns(3, gap="medium")
                 with bs1:
                     st.markdown('<div class="section-eyebrow">Balance Sheet</div><div class="section-heading">Assets</div>', unsafe_allow_html=True)
@@ -1307,8 +1592,17 @@ with tab2:
                     a_ar = st.number_input("Accounts Receivable ($)", value=pr["accounts_receivable"], step=1000.0, key=f"ar_{preset_name}")
                     a_bld = st.number_input("Buildings ($)", value=pr["buildings"], step=1000.0, key=f"bld_{preset_name}")
                     a_eqp = st.number_input("Production Lines & Equipment ($)", value=pr["equipment"], step=1000.0, key=f"eqp_{preset_name}")
-                    total_assets = a_cash + a_inv + a_ar + a_bld + a_eqp
-                    st.caption(f"**Total Assets:** `${money(total_assets)}`")
+                    current_assets = a_cash + a_inv + a_ar
+                    fixed_assets = a_bld + a_eqp
+                    total_assets = current_assets + fixed_assets
+                    st.markdown(
+                        f'<div class="stmt-summary">'
+                        f'<div class="stmt-row"><span>Current Assets</span><strong>${money(current_assets)}</strong></div>'
+                        f'<div class="stmt-row"><span>Fixed Assets</span><strong>${money(fixed_assets)}</strong></div>'
+                        f'<div class="stmt-row"><span>Total Assets</span><strong>${money(total_assets)}</strong></div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
 
                 with bs2:
                     st.markdown('<div class="section-eyebrow">Balance Sheet</div><div class="section-heading">Liabilities &amp; Equity</div>', unsafe_allow_html=True)
@@ -1318,9 +1612,16 @@ with tab2:
                     e_re = st.number_input("Retained Earnings ($)", value=pr["retained_earnings"], step=1000.0, key=f"re_{preset_name}")
                     total_liabilities = l_ap + l_ltl
                     market_value_equity = e_cs + e_re
-                    working_capital = (a_cash + a_inv + a_ar) - l_ap
+                    working_capital = current_assets - l_ap
                     retained_earnings = e_re
-                    st.caption(f"**Total Liab.:** `${money(total_liabilities)}` | **Equity:** `${money(market_value_equity)}` | **Working Cap.:** `${money(working_capital)}`")
+                    st.markdown(
+                        f'<div class="stmt-summary">'
+                        f'<div class="stmt-row"><span>Total Liabilities</span><strong>${money(total_liabilities)}</strong></div>'
+                        f'<div class="stmt-row"><span>Total Equity</span><strong>${money(market_value_equity)}</strong></div>'
+                        f'<div class="stmt-row"><span>Working Capital</span><strong>${money(working_capital)}</strong></div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
 
                 with inc:
                     st.markdown('<div class="section-eyebrow">Performance</div><div class="section-heading">Income Statement</div>', unsafe_allow_html=True)
@@ -1333,7 +1634,14 @@ with tab2:
                     ebit = gross_profit - inc_adm
                     net_income = ebit - inc_int - inc_tax
                     sales = inc_rev
-                    st.caption(f"**Gross Profit:** `${money(gross_profit)}` | **EBIT:** `${money(ebit)}` | **Net Income:** `${money(net_income)}`")
+                    st.markdown(
+                        f'<div class="stmt-summary">'
+                        f'<div class="stmt-row"><span>Gross Profit</span><strong>${money(gross_profit)}</strong></div>'
+                        f'<div class="stmt-row"><span>EBIT (Operating Profit)</span><strong>${money(ebit)}</strong></div>'
+                        f'<div class="stmt-row"><span>Net Income</span><strong>${money(net_income)}</strong></div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
             else:
                 def_wc = (pr["cash"] + pr["inventory"] + pr["accounts_receivable"]) - pr["accounts_payable"]
                 def_ta = pr["cash"] + pr["inventory"] + pr["accounts_receivable"] + pr["buildings"] + pr["equipment"]
@@ -1358,11 +1666,16 @@ with tab2:
                 ebit, market_value_equity, sales, total_liabilities,
             )
 
-            zk1, zk2, zk3, zk4 = st.columns(4)
-            zk1.metric("Altman Z-Score", f"{z_res['z_score']:.4f}")
-            zk2.metric("Bankruptcy Zone", z_res["zone"])
-            zk3.metric("Liquidity Ratio (X1)", f"{z_res['ratios'][0]['value']:.4f}")
-            zk4.metric("Solvency Ratio (X4)", f"{z_res['ratios'][3]['value']:.4f}")
+            z_tone = "positive" if z_res["zone"] == "Safe Zone" else ("warning" if z_res["zone"] == "Grey Zone" else "danger")
+            zk1, zk2, zk3, zk4 = st.columns(4, gap="small")
+            with zk1:
+                render_kpi_card("Altman Z-Score", f"{z_res['z_score']:.4f}", "2-Year Horizon", tone=z_tone)
+            with zk2:
+                render_kpi_card("Bankruptcy Zone", z_res["zone"], "Safe > 3.0 · Grey 1.8–3.0", tone=z_tone)
+            with zk3:
+                render_kpi_card("Liquidity Ratio (X1)", f"{z_res['ratios'][0]['value']:.4f}", "Working Capital / Assets", tone="neutral")
+            with zk4:
+                render_kpi_card("Solvency Ratio (X4)", f"{z_res['ratios'][3]['value']:.4f}", "Equity / Total Liabilities", tone="neutral")
 
             if z_res["zone"] == "Safe Zone":
                 dec_cls, icon_bg, icon_sym = "decision-safe", "#10B981", "✓"
@@ -1385,7 +1698,7 @@ with tab2:
             )
 
             with st.container(border=True):
-                st.plotly_chart(plot_altman_z_zones(z_res["z_score"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_altman_z_zones(z_res["z_score"]), use_container_width=True, config=PLOTLY_CFG, key="m2_altman_zones")
 
             with st.container(border=True):
                 st.markdown('<div class="section-eyebrow">Financial Ratios</div><div class="section-heading">Altman Z-Score Components (X1 – X5)</div>', unsafe_allow_html=True)
@@ -1409,8 +1722,9 @@ with tab2:
                         "Weighted": f"{z_res['z_score']:.4f}",
                     }
                 ]), use_container_width=True, hide_index=True)
+
             with st.container(border=True):
-                st.plotly_chart(plot_altman_contributions(z_res["ratios"]), use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(plot_altman_contributions(z_res["ratios"]), use_container_width=True, config=PLOTLY_CFG, key="m2_altman_contrib")
         except ValueError as exc:
             st.error(str(exc))
 
@@ -1429,14 +1743,14 @@ with tab2:
 
         el_c1, el_c2 = st.columns([1.05, 1.25], gap="medium")
         with el_c1:
-            with st.container(border=True):
+            with st.container(border=True, key="el_left_card"):
                 st.markdown('<div class="section-eyebrow">Loss Quantification</div><div class="section-heading">Portfolio Expected Loss Calculator</div>', unsafe_allow_html=True)
                 el_preset = st.selectbox(
                     "Industry Loan Portfolio Preset:",
                     [
-                        "Hi-Tech Industry Loan Portfolio (Lecture Case: 1% PD, 50% LGD, $1,000,000 EAD)",
-                        "SME Commercial Loan (3.5% PD, 45% LGD, $250,000 EAD)",
-                        "High-Risk Unsecured Retail Pool (14% PD, 75% LGD, $100,000 EAD)",
+                        "Hi-Tech Portfolio (1% PD · 50% LGD · $1M)",
+                        "SME Commercial (3.5% PD · 45% LGD · $250k)",
+                        "Retail Unsecured (14% PD · 75% LGD · $100k)",
                     ],
                 )
                 if "Hi-Tech" in el_preset:
@@ -1451,12 +1765,15 @@ with tab2:
                 in_ead = st.number_input("Exposure at Default — EAD ($)", min_value=100.0, value=d_ead, step=10000.0, key=f"ead_{el_preset}")
 
                 el_res = ce.calculate_expected_loss(in_pd, in_lgd, in_ead)
-                ek1, ek2 = st.columns(2)
-                ek1.metric("Expected Loss (USD)", f"${money(el_res['expected_loss'])}", f"{el_res['expected_loss_pct']:.2f}% of EAD")
-                ek2.metric("Expected Loss (EGP)", f"{money(el_res['expected_loss'] * 54.0)} EGP", "@ 54 EGP/USD")
+                el_tone = "positive" if el_res["expected_loss_pct"] <= 1.0 else ("warning" if el_res["expected_loss_pct"] <= 4.0 else "danger")
+                ek1, ek2 = st.columns(2, gap="small")
+                with ek1:
+                    render_kpi_card("Expected Loss (USD)", f"${money(el_res['expected_loss'])}", f"{el_res['expected_loss_pct']:.2f}% of EAD", tone=el_tone)
+                with ek2:
+                    render_kpi_card("Expected Loss (EGP)", f"{money(el_res['expected_loss'] * 54.0)} EGP", "Benchmark: 54 EGP/USD", tone="neutral")
 
         with el_c2:
-            with st.container(border=True):
+            with st.container(border=True, key="el_right_card"):
                 st.markdown('<div class="section-eyebrow">Stress Testing</div><div class="section-heading">Expected Loss Sensitivity vs. PD (%)</div>', unsafe_allow_html=True)
                 pd_axis = [round(x * 0.5, 1) for x in range(1, 41)]
                 el_axis = [(p / 100.0) * (in_lgd / 100.0) * in_ead for p in pd_axis]
@@ -1473,15 +1790,16 @@ with tab2:
                     name="Current Selection",
                 ))
                 fig_el.update_layout(
-                    height=305,
-                    margin=dict(l=16, r=24, t=16, b=24),
+                    height=465,
+                    margin=dict(l=16, r=24, t=18, b=30),
                     xaxis_title="Probability of Default (PD %)",
                     yaxis_title="Expected Loss ($)",
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
                     paper_bgcolor="rgba(0,0,0,0)",
                     plot_bgcolor="rgba(0,0,0,0)",
                     font={"family": "Plus Jakarta Sans"},
                 )
-                st.plotly_chart(fig_el, use_container_width=True, config=PLOTLY_CFG)
+                st.plotly_chart(fig_el, use_container_width=True, config=PLOTLY_CFG, key="m3_el_curve")
 
         with st.container(border=True):
             st.markdown('<div class="section-eyebrow">Credit Risk Governance</div><div class="section-heading">Seven Tools to Mitigate Asymmetric Information (Adverse Selection &amp; Behavioral Risks)</div>', unsafe_allow_html=True)
@@ -1497,14 +1815,16 @@ with tab2:
 
 
 # =========================================================================== #
-# TAB 3: BANK MANAGEMENT DASHBOARD
+# TAB 3: BANK MANAGEMENT DASHBOARD (PRIVACY-PRESERVING + FULL-WIDTH TABLES)
 # =========================================================================== #
 with tab3:
     customers_admin = get_all_customers(conn)
     total_customers = len(customers_admin)
     total_balance_usd = sum(c["balance"] for c in customers_admin)
     avg_score = sum(c["credit_score"] for c in customers_admin) / max(total_customers, 1)
+    avg_cat = ce.iscore_category(avg_score)
     high_risk_cnt = sum(1 for c in customers_admin if c["risk_level"] == "High")
+    high_risk_pct = (high_risk_cnt / max(total_customers, 1)) * 100.0
     failed_tx_cnt = conn.execute("SELECT COUNT(*) FROM ATM_transaction WHERE tran_status = 'Failed'").fetchone()[0]
 
     active_debt_rows = conn.execute(
@@ -1518,17 +1838,25 @@ with tab3:
         for r in active_debt_rows
     )
 
+    # 3x2 Semantic Executive KPI Grid (Zero misleading green up-arrows)
     m1, m2, m3 = st.columns(3, gap="medium")
-    m1.metric("Total Customers", f"{total_customers:,}", "3 Demo + 50 Kaggle Profiles", delta_color="off")
-    m2.metric("Total Bank Deposits", f"${money(total_balance_usd)}", f"{money(total_balance_usd * 54.0 / 1e6)}M EGP (@ 54)", delta_color="off")
-    m3.metric("Average Egyptian I-Score", f"{avg_score:.1f} / 850", ce.iscore_category(avg_score), delta_color="off")
+    with m1:
+        render_kpi_card("Total Customers", f"{total_customers:,}", "3 Demo + 50 Kaggle Profiles", tone="neutral")
+    with m2:
+        render_kpi_card("Total Bank Deposits", f"${money(total_balance_usd)}", f"{money(total_balance_usd * 54.0 / 1e6)}M EGP (@ 54 EGP/USD)", tone="neutral")
+    with m3:
+        render_kpi_card("Average Egyptian I-Score", f"{avg_score:.1f} / 850", avg_cat, tone=tone_for_iscore_category(avg_cat))
 
     m4, m5, m6 = st.columns(3, gap="medium")
-    m4.metric("High-Risk Clients (< 580)", f"{high_risk_cnt} Clients", f"{(high_risk_cnt / max(total_customers, 1)) * 100:.1f}% of portfolio", delta_color="off")
-    m5.metric("Total Failed ATM Transactions", f"{failed_tx_cnt} Declined", "Behavioral Risk Alerts", delta_color="off")
-    m6.metric("Portfolio Expected Loss (EL)", f"${money(portfolio_el)}", f"Active EAD: ${money(portfolio_ead)}", delta_color="off")
+    with m4:
+        render_kpi_card("High-Risk Clients (< 580)", f"{high_risk_cnt} Clients", f"{high_risk_pct:.1f}% of portfolio", tone="danger" if high_risk_pct >= 30 else "warning")
+    with m5:
+        render_kpi_card("Failed ATM Transactions", f"{failed_tx_cnt} Declined", "Behavioral Risk Alerts", tone="warning" if failed_tx_cnt > 0 else "positive")
+    with m6:
+        render_kpi_card("Portfolio Expected Loss (EL)", f"${money(portfolio_el)}", f"Active Exposure (EAD): ${money(portfolio_ead)}", tone="warning")
 
-    pc1, pc2, pc3 = st.columns([1.25, 0.9, 1.15], gap="medium")
+    # 3 Balanced Charts Row (Donut legend cleanly outside the chart with generous bottom margin)
+    pc1, pc2, pc3 = st.columns([1.22, 0.96, 1.12], gap="medium")
     with pc1:
         with st.container(border=True):
             cat_order = ["Defaulting", "High Risk", "Below Satisfactory", "Satisfactory", "Very Good", "Outstanding"]
@@ -1539,15 +1867,15 @@ with tab3:
                 text=cat_counts, textposition="outside",
             ))
             fig_cat.update_layout(
-                height=295,
-                margin=dict(l=12, r=12, t=42, b=36),
+                height=320,
+                margin=dict(l=14, r=14, t=44, b=48),
                 title={"text": "<b>Portfolio by Official I-Score Category</b>", "font": {"size": 13.5, "color": "#0B2545"}},
                 yaxis_title="Customers",
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
                 font={"family": "Plus Jakarta Sans", "size": 11},
             )
-            st.plotly_chart(fig_cat, use_container_width=True, config=PLOTLY_CFG)
+            st.plotly_chart(fig_cat, use_container_width=True, config=PLOTLY_CFG, key="dash_iscore_cat")
 
     with pc2:
         with st.container(border=True):
@@ -1556,18 +1884,22 @@ with tab3:
             fig_risk = go.Figure(go.Pie(
                 labels=[f"{r} Risk" for r in r_order],
                 values=r_counts,
-                hole=0.58,
+                hole=0.56,
+                domain=dict(y=[0.14, 1.0]),
+                textinfo="percent",
+                textfont={"size": 12, "color": "#FFFFFF"},
                 marker=dict(colors=["#059669", "#D97706", "#DC2626"], line=dict(color="#FFFFFF", width=2.5)),
+                sort=False,
             ))
             fig_risk.update_layout(
-                height=295,
-                margin=dict(l=8, r=8, t=42, b=16),
-                title={"text": "<b>ATM Risk Tier Split</b>", "font": {"size": 13.5, "color": "#0B2545"}},
-                legend=dict(orientation="h", yanchor="bottom", y=-0.12, xanchor="center", x=0.5),
+                height=320,
+                margin=dict(l=16, r=16, t=44, b=72),
+                title={"text": "<b>ATM Risk Tier Split</b>", "x": 0.5, "xanchor": "center", "font": {"size": 13.5, "color": "#0B2545"}},
+                legend=dict(orientation="h", yanchor="top", y=-0.08, xanchor="center", x=0.5, font=dict(size=11)),
                 paper_bgcolor="rgba(0,0,0,0)",
                 font={"family": "Plus Jakarta Sans"},
             )
-            st.plotly_chart(fig_risk, use_container_width=True, config=PLOTLY_CFG)
+            st.plotly_chart(fig_risk, use_container_width=True, config=PLOTLY_CFG, key="dash_risk_donut")
 
     with pc3:
         with st.container(border=True):
@@ -1577,31 +1909,31 @@ with tab3:
                    GROUP BY m.ATM_ID, m.ATM_location ORDER BY m.ATM_ID"""
             ).fetchall()
             fig_atm = go.Figure(go.Bar(
-                x=[r["ATM_location"].split(" - ")[0] for r in atm_vol_rows],
+                x=[short_atm_name(r["ATM_location"]) for r in atm_vol_rows],
                 y=[r["cnt"] for r in atm_vol_rows],
                 marker_color="#0B2545",
                 text=[f"{r['cnt']} txns" for r in atm_vol_rows],
                 textposition="outside",
             ))
             fig_atm.update_layout(
-                height=295,
-                margin=dict(l=12, r=12, t=42, b=36),
+                height=320,
+                margin=dict(l=14, r=14, t=44, b=48),
                 title={"text": "<b>ATM Transaction Volume by Branch</b>", "font": {"size": 13.5, "color": "#0B2545"}},
                 yaxis_title="Transactions",
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
                 font={"family": "Plus Jakarta Sans", "size": 11},
             )
-            st.plotly_chart(fig_atm, use_container_width=True, config=PLOTLY_CFG)
+            st.plotly_chart(fig_atm, use_container_width=True, config=PLOTLY_CFG, key="dash_atm_vol")
 
-    # Admin Operations Card
+    # Admin Operations Card (Masked Card Numbers Only — Zero Plaintext PINs)
     with st.container(border=True):
         st.markdown('<div class="section-eyebrow">Administrative Controls</div><div class="section-heading">Card Security, Manual I-Score Recalculation &amp; ATM Fleet</div>', unsafe_allow_html=True)
         adm_r1a, adm_r1b = st.columns([1.8, 1.2], gap="large")
 
         with adm_r1a:
             cust_labels = [
-                f"#{c['customer_id']} {c['customer_name']} | Card {c['card_num']} [{c['card_status']}] | {c['credit_score']} ({c['iscore_category']})"
+                f"#{c['customer_id']} {c['customer_name']} · ••••{c['card_last4']} ({c['card_status']}) · {c['credit_score']}"
                 for c in customers_admin
             ]
             sel_idx = st.selectbox("Target Customer / ATM Card:", range(len(cust_labels)), format_func=lambda i: cust_labels[i])
@@ -1609,13 +1941,13 @@ with tab3:
 
             btn_c1, btn_c2, btn_c3 = st.columns(3, gap="small")
             new_status = "Blocked" if target_cust["card_status"] == "Active" else "Active"
-            lbl = f"Block Card ({target_cust['card_num'][-4:]})" if new_status == "Blocked" else f"Unblock Card ({target_cust['card_num'][-4:]})"
+            lbl = f"Block Card (••••{target_cust['card_last4']})" if new_status == "Blocked" else f"Unblock Card (••••{target_cust['card_last4']})"
             with btn_c1:
                 if st.button(lbl, use_container_width=True):
                     with conn:
                         conn.execute("UPDATE ATM_card SET card_status = ? WHERE card_id = ?", (new_status, target_cust["card_id"]))
                     svc._failed_pin_attempts.pop(target_cust["card_num"], None)
-                    st.success(f"Card `{target_cust['card_num']}` set to **{new_status}**.")
+                    st.success(f"Card `{target_cust['masked_card']}` set to **{new_status}**.")
                     st.rerun()
             with btn_c2:
                 if st.button("Recalculate Client", use_container_width=True, type="primary"):
@@ -1632,7 +1964,7 @@ with tab3:
 
         with adm_r1b:
             atm_list_adm = [dict(r) for r in svc.list_atms()]
-            atm_sel_lbls = [f"ATM #{a['ATM_ID']} — {a['ATM_location']} [{a['ATM_status']}]" for a in atm_list_adm]
+            atm_sel_lbls = [f"ATM #{a['ATM_ID']} · {short_atm_name(a['ATM_location'])} ({a['ATM_status']})" for a in atm_list_adm]
             sel_atm_i = st.selectbox("ATM Fleet Control:", range(len(atm_sel_lbls)), format_func=lambda i: atm_sel_lbls[i])
             target_atm = atm_list_adm[sel_atm_i]
             next_atm_status = "Maintenance" if target_atm["ATM_status"] == "Online" else "Online"
@@ -1642,20 +1974,35 @@ with tab3:
                 st.success(f"ATM #{target_atm['ATM_ID']} updated to **{next_atm_status}**.")
                 st.rerun()
 
-    mt1, mt2 = st.columns([1.25, 1], gap="medium")
-    with mt1:
-        with st.container(border=True):
-            st.markdown('<div class="section-eyebrow">Customer Directory</div><div class="section-heading">Master Customer &amp; Egyptian I-Score Registry</div>', unsafe_allow_html=True)
-            f1, f2 = st.columns([1.4, 1])
+    # Full-Width Sub-Tabs for Customer Directory & ATM Audit Trail (Zero Table/Filter Clipping)
+    with st.container(border=True):
+        dir_tab, audit_tab = st.tabs([
+            "Customer Directory (53 Profiles)",
+            "ATM Audit Trail (Recent Logs)",
+        ])
+
+        with dir_tab:
+            st.markdown(
+                '<div class="section-eyebrow">Privacy-Compliant Registry</div>'
+                '<div class="section-heading">Master Customer &amp; Egyptian I-Score Directory</div>'
+                '<div class="section-desc">Card numbers are masked and PIN hashes are never exposed in management views.</div>',
+                unsafe_allow_html=True,
+            )
+            f1, f2 = st.columns([1.4, 1.2], gap="medium")
             with f1:
-                search_q = st.text_input("Search Name, Card, or Account:", placeholder="Alice, 4000, ACC-100001...")
+                search_q = st.text_input("Search Customer Name, Last 4 Digits, or Account:", placeholder="Alice, 9010, ACC-100001...")
             with f2:
-                risk_filter = st.multiselect("Risk Tier:", ["Low", "Medium", "High"], default=["Low", "Medium", "High"])
+                risk_filter = st.multiselect("Filter by Risk Tier:", ["Low", "Medium", "High"], default=["Low", "Medium", "High"])
 
             filtered = [
                 c for c in customers_admin
                 if c["risk_level"] in risk_filter
-                and (not search_q or search_q.lower() in c["customer_name"].lower() or search_q in c["card_num"] or search_q.lower() in c["acc_number"].lower())
+                and (
+                    not search_q
+                    or search_q.lower() in c["customer_name"].lower()
+                    or search_q in c["card_last4"]
+                    or search_q.lower() in c["acc_number"].lower()
+                )
             ]
             st.dataframe(pd.DataFrame([
                 {
@@ -1663,28 +2010,31 @@ with tab3:
                     "Customer": c["customer_name"],
                     "Account": f"{c['acc_number']} ({c['acc_type']})",
                     "Balance ($)": f"${money(c['balance'])}",
-                    "Card": c["card_num"],
-                    "PIN": c["pin"],
-                    "Status": c["card_status"],
+                    "Masked Card": c["masked_card"],
+                    "Card Status": c["card_status"],
                     "I-Score": c["credit_score"],
-                    "Category": c["iscore_category"],
-                    "Risk": c["risk_level"],
+                    "I-Score Category": c["iscore_category"],
+                    "Risk Tier": c["risk_level"],
+                    "Daily Limit": f"${money(c['daily_limit'])}",
                 }
                 for c in filtered
-            ]), use_container_width=True, hide_index=True, height=360)
+            ]), use_container_width=True, hide_index=True, height=390)
 
-    with mt2:
-        with st.container(border=True):
-            st.markdown('<div class="section-eyebrow">Monitoring</div><div class="section-heading">Live ATM Transaction Audit Trail</div>', unsafe_allow_html=True)
-            tf1, tf2 = st.columns(2)
+        with audit_tab:
+            st.markdown(
+                '<div class="section-eyebrow">Transaction Monitoring</div>'
+                '<div class="section-heading">Live ATM Transaction Audit Trail</div>',
+                unsafe_allow_html=True,
+            )
+            tf1, tf2 = st.columns([1, 1.6], gap="medium")
             with tf1:
-                st_filter = st.multiselect("Status:", ["Success", "Failed"], default=["Success", "Failed"])
+                st_filter = st.multiselect("Transaction Status:", ["Success", "Failed"], default=["Success", "Failed"])
             with tf2:
-                tp_filter = st.multiselect("Type:", ["Withdrawal", "Deposit", "Repayment", "Balance Inquiry"], default=["Withdrawal", "Deposit", "Repayment", "Balance Inquiry"])
+                tp_filter = st.multiselect("Transaction Type:", ["Withdrawal", "Deposit", "Repayment", "Balance Inquiry"], default=["Withdrawal", "Deposit", "Repayment", "Balance Inquiry"])
 
             tx_logs = conn.execute(
                 """SELECT t.tran_id, t.tran_date, cu.F_name || ' ' || cu.L_name AS customer_name,
-                          t.tran_type, t.amount, t.tran_status, m.ATM_location
+                          c.card_num, t.tran_type, t.amount, t.tran_status, m.ATM_location
                    FROM ATM_transaction t
                    JOIN ATM_card c ON c.card_id = t.card_id
                    JOIN account a ON a.acc_id = c.acc_id
@@ -1695,16 +2045,17 @@ with tab3:
             filt_tx = [dict(r) for r in tx_logs if r["tran_status"] in st_filter and r["tran_type"] in tp_filter]
             st.dataframe(pd.DataFrame([
                 {
-                    "ID": r["tran_id"],
-                    "Date": r["tran_date"],
+                    "Tx ID": r["tran_id"],
+                    "Timestamp": r["tran_date"],
                     "Customer": r["customer_name"],
+                    "Masked Card": mask_card(r["card_num"]),
                     "Type": r["tran_type"],
-                    "Amount": f"${money(r['amount'])}",
+                    "Amount ($)": f"${money(r['amount'])}",
                     "Status": r["tran_status"],
-                    "ATM": r["ATM_location"],
+                    "ATM Terminal": r["ATM_location"],
                 }
                 for r in filt_tx
-            ]), use_container_width=True, hide_index=True, height=360)
+            ]), use_container_width=True, hide_index=True, height=390)
 
 
 # =========================================================================== #
@@ -1724,16 +2075,16 @@ with tab4:
             unsafe_allow_html=True,
         )
 
-        sc1, sc2 = st.columns([1.45, 1], gap="large")
+        sc1, sc2 = st.columns([1.35, 1], gap="medium")
         with sc1:
             sim_c_lbls = [
-                f"#{c['customer_id']} {c['customer_name']} — I-Score {c['credit_score']} ({c['iscore_category']}) — Bal ${money(c['balance'])}"
+                f"#{c['customer_id']} {c['customer_name']} · I-Score {c['credit_score']} · ${money(c['balance'])}"
                 for c in sim_customers
             ]
             s_c_idx = st.selectbox("1. Select Customer:", range(len(sim_c_lbls)), format_func=lambda i: sim_c_lbls[i])
             sim_cust = sim_customers[s_c_idx]
         with sc2:
-            sim_a_lbls = [f"ATM #{a['ATM_ID']} — {a['ATM_location']} [{a['ATM_status']}]" for a in sim_atms]
+            sim_a_lbls = [f"ATM #{a['ATM_ID']} · {short_atm_name(a['ATM_location'])} ({a['ATM_status']})" for a in sim_atms]
             def_atm = next((i for i, a in enumerate(sim_atms) if a["ATM_status"] == "Online"), 0)
             s_a_idx = st.selectbox("2. Select ATM Terminal:", range(len(sim_a_lbls)), index=def_atm, format_func=lambda i: sim_a_lbls[i])
             sim_atm = sim_atms[s_a_idx]
@@ -1745,12 +2096,12 @@ with tab4:
             bal = float(conn.execute("SELECT balance FROM account WHERE acc_id = ?", (acc_id,)).fetchone()["balance"])
             asse = ce.get_latest_assessment(conn, cid)
             info = svc.withdrawal_info(build_session_for_customer(conn, cid, sim_atm["ATM_ID"]))
-            score = int(asse["credit_score"])
+            score = int(asse["credit_score"]) if asse and asse["credit_score"] is not None else 600
             return {
                 "balance": bal,
                 "credit_score": score,
                 "iscore_category": ce.iscore_category(score),
-                "risk_level": asse["risk_level"],
+                "risk_level": asse["risk_level"] if asse else ce.risk_level_for(score),
                 "daily_limit": float(info["daily_limit"]),
                 "remaining_today": float(info["remaining_today"]),
                 "overdraft_available": float(info["overdraft_available"]),
@@ -1762,14 +2113,15 @@ with tab4:
             tx_res = action_fn()
             after = capture_snapshot(sim_cust["customer_id"], sim_cust["acc_id"])
             new_tx = conn.execute(
-                """SELECT t.*, m.ATM_location FROM ATM_transaction t
+                """SELECT t.tran_id, t.tran_date, t.tran_type, t.amount, t.tran_status, m.ATM_location
+                   FROM ATM_transaction t
                    JOIN ATM m ON m.ATM_ID = t.ATM_ID
                    WHERE t.card_id = ? ORDER BY t.tran_id DESC LIMIT 1""",
                 (sim_cust["card_id"],),
             ).fetchone()
             new_asse = ce.get_latest_assessment(conn, sim_cust["customer_id"])
             credits = conn.execute(
-                "SELECT * FROM credit_history WHERE customer_id = ? ORDER BY history_id DESC LIMIT 5",
+                "SELECT history_id, credit_type, credit_acc, payment_status FROM credit_history WHERE customer_id = ? ORDER BY history_id DESC LIMIT 6",
                 (sim_cust["customer_id"],),
             ).fetchall()
             st.session_state.sim_report = {
@@ -1840,9 +2192,9 @@ with tab4:
             with st.container(border=True):
                 st.markdown('<div class="section-eyebrow">Snapshot 1</div><div class="section-heading">BEFORE Transaction</div>', unsafe_allow_html=True)
                 st.dataframe(pd.DataFrame([
-                    {"Metric": "account.balance (USD / EGP)", "Value": f"${money(bef['balance'])} ({money(bef['balance']*54)} EGP)"},
+                    {"Metric": "Account Balance", "Value": f"${money(bef['balance'])} ({money(bef['balance']*54)} EGP)"},
                     {"Metric": "Egyptian I-Score", "Value": f"{bef['credit_score']}"},
-                    {"Metric": "Official I-Score Category", "Value": bef["iscore_category"]},
+                    {"Metric": "I-Score Category", "Value": bef["iscore_category"]},
                     {"Metric": "ATM Risk Tier", "Value": bef["risk_level"]},
                     {"Metric": "Dynamic Daily Limit", "Value": f"${money(bef['daily_limit'])}"},
                     {"Metric": "Smart Overdraft Available", "Value": f"${money(bef['overdraft_available'])} (In use: ${money(bef['overdraft_in_use'])})"},
@@ -1852,30 +2204,55 @@ with tab4:
             with st.container(border=True):
                 st.markdown('<div class="section-eyebrow">Snapshot 2</div><div class="section-heading">AFTER Transaction (Live DB)</div>', unsafe_allow_html=True)
                 st.dataframe(pd.DataFrame([
-                    {"Metric": "account.balance (USD / EGP)", "Value": f"${money(aft['balance'])} ({money(aft['balance']*54)} EGP)", "Delta": f"{aft['balance']-bef['balance']:+,.2f} USD"},
+                    {"Metric": "Account Balance", "Value": f"${money(aft['balance'])} ({money(aft['balance']*54)} EGP)", "Delta": f"{aft['balance']-bef['balance']:+,.2f} USD"},
                     {"Metric": "Egyptian I-Score", "Value": f"{aft['credit_score']}", "Delta": f"{aft['credit_score']-bef['credit_score']:+d} pts"},
-                    {"Metric": "Official I-Score Category", "Value": aft["iscore_category"], "Delta": "Unchanged" if aft["iscore_category"] == bef["iscore_category"] else f"{bef['iscore_category']} → {aft['iscore_category']}"},
+                    {"Metric": "I-Score Category", "Value": aft["iscore_category"], "Delta": "Unchanged" if aft["iscore_category"] == bef["iscore_category"] else f"{bef['iscore_category']} → {aft['iscore_category']}"},
                     {"Metric": "ATM Risk Tier", "Value": aft["risk_level"], "Delta": "Unchanged" if aft["risk_level"] == bef["risk_level"] else f"{bef['risk_level']} → {aft['risk_level']}"},
                     {"Metric": "Dynamic Daily Limit", "Value": f"${money(aft['daily_limit'])}", "Delta": f"{aft['daily_limit']-bef['daily_limit']:+,.2f}"},
                     {"Metric": "Smart Overdraft Available", "Value": f"${money(aft['overdraft_available'])} (In use: ${money(aft['overdraft_in_use'])})", "Delta": f"In use: {aft['overdraft_in_use']-bef['overdraft_in_use']:+,.2f}"},
                 ]), use_container_width=True, hide_index=True)
 
-        d1, d2, d3 = st.columns(3, gap="medium")
-        with d1:
-            with st.container(border=True):
-                st.markdown('<div class="section-eyebrow">SQLite Insert</div><div class="section-heading">New ATM_transaction</div>', unsafe_allow_html=True)
+        # Full-Width Tabbed SQLite Audit Records (Zero horizontal clipping at 1440px / 860px)
+        with st.container(border=True):
+            st.markdown('<div class="section-eyebrow">Live SQLite Database Audit</div><div class="section-heading">Newly Inserted &amp; Updated Database Records</div>', unsafe_allow_html=True)
+            sql_t1, sql_t2, sql_t3 = st.tabs([
+                "New ATM_transaction",
+                "New credit_assessment",
+                "Latest credit_history",
+            ])
+            with sql_t1:
                 if rep["new_tx"]:
-                    st.dataframe(pd.DataFrame([rep["new_tx"]]), use_container_width=True, hide_index=True)
-        with d2:
-            with st.container(border=True):
-                st.markdown('<div class="section-eyebrow">SQLite Insert</div><div class="section-heading">New credit_assessment</div>', unsafe_allow_html=True)
+                    tx = rep["new_tx"]
+                    st.dataframe(pd.DataFrame([{
+                        "Transaction ID": tx["tran_id"],
+                        "Timestamp": tx["tran_date"],
+                        "Type": tx["tran_type"],
+                        "Amount ($)": f"${money(tx['amount'])}",
+                        "Status": tx["tran_status"],
+                        "ATM Terminal": tx["ATM_location"],
+                    }]), use_container_width=True, hide_index=True)
+            with sql_t2:
                 if rep["new_asse"]:
-                    st.dataframe(pd.DataFrame([rep["new_asse"]]), use_container_width=True, hide_index=True)
-        with d3:
-            with st.container(border=True):
-                st.markdown('<div class="section-eyebrow">SQLite State</div><div class="section-heading">Latest credit_history</div>', unsafe_allow_html=True)
+                    a = rep["new_asse"]
+                    st.dataframe(pd.DataFrame([{
+                        "Assessment ID": a["asse_id"],
+                        "Customer ID": a["customer_id"],
+                        "Egyptian I-Score": a["credit_score"],
+                        "I-Score Category": ce.iscore_category(a["credit_score"]),
+                        "ATM Risk Tier": a["risk_level"],
+                        "Assessed At": a["asse_date"],
+                    }]), use_container_width=True, hide_index=True)
+            with sql_t3:
                 if rep["credits"]:
-                    st.dataframe(pd.DataFrame(rep["credits"]), use_container_width=True, hide_index=True)
+                    st.dataframe(pd.DataFrame([
+                        {
+                            "Record ID": r["history_id"],
+                            "Credit Type": r["credit_type"],
+                            "Amount ($)": f"${money(r['credit_acc'])}",
+                            "Payment Status": r["payment_status"],
+                        }
+                        for r in rep["credits"]
+                    ]), use_container_width=True, hide_index=True)
 
 # Executive Footer
 st.markdown(
