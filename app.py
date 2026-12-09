@@ -1057,9 +1057,15 @@ def plot_iscore_pillar_bars(pillars):
 
 
 def plot_altman_z_zones(z_score):
+    min_axis = min(0.0, round(z_score - 0.6, 1))
     max_axis = max(4.5, round(z_score + 0.8, 1))
-    clamped_z = max(0.0, min(max_axis, z_score))
+    span = max(max_axis - min_axis, 1e-6)
+    clamped_z = max(min_axis, min(max_axis, z_score))
 
+    def norm_x(val):
+        return max(0.06, min(0.94, (val - min_axis) / span))
+
+    ticks = sorted({round(min_axis, 1), 0.0, 1.8, 3.0, round(max_axis, 1)})
     fig = go.Figure(
         go.Indicator(
             mode="number+gauge",
@@ -1067,11 +1073,11 @@ def plot_altman_z_zones(z_score):
             number={"valueformat": ".4f", "font": {"size": 34, "color": "#0B2545", "family": "Plus Jakarta Sans"}},
             gauge={
                 "shape": "bullet",
-                "axis": {"range": [0, max_axis], "tickvals": [0, 1.8, 3.0, 4.0], "tickfont": {"size": 12}},
+                "axis": {"range": [min_axis, max_axis], "tickvals": ticks, "tickfont": {"size": 12}},
                 "threshold": {"line": {"color": "#0B2545", "width": 4}, "thickness": 0.92, "value": clamped_z},
                 "bgcolor": "white",
                 "steps": [
-                    {"range": [0, 1.8], "color": "#F97316"},
+                    {"range": [min_axis, 1.8], "color": "#F97316"},
                     {"range": [1.8, 3.0], "color": "#94A3B8"},
                     {"range": [3.0, max_axis], "color": "#16A34A"},
                 ],
@@ -1079,9 +1085,9 @@ def plot_altman_z_zones(z_score):
             },
         )
     )
-    fig.add_annotation(x=0.16, y=1.20, xref="paper", yref="paper", text="<b>Distress (&lt; 1.8)</b>", showarrow=False, font=dict(color="#C2410C", size=11.5))
-    fig.add_annotation(x=0.50, y=1.20, xref="paper", yref="paper", text="<b>Grey (1.8–3.0)</b>", showarrow=False, font=dict(color="#475569", size=11.5))
-    fig.add_annotation(x=0.84, y=1.20, xref="paper", yref="paper", text="<b>Safe (&gt; 3.0)</b>", showarrow=False, font=dict(color="#15803D", size=11.5))
+    fig.add_annotation(x=norm_x((min_axis + 1.8) / 2.0), y=1.20, xref="paper", yref="paper", text="<b>Distress (&lt; 1.8)</b>", showarrow=False, font=dict(color="#C2410C", size=11.5))
+    fig.add_annotation(x=norm_x(2.4), y=1.20, xref="paper", yref="paper", text="<b>Grey (1.8–3.0)</b>", showarrow=False, font=dict(color="#475569", size=11.5))
+    fig.add_annotation(x=norm_x((3.0 + max_axis) / 2.0), y=1.20, xref="paper", yref="paper", text="<b>Safe (&gt; 3.0)</b>", showarrow=False, font=dict(color="#15803D", size=11.5))
     fig.update_layout(
         height=175,
         margin=dict(l=20, r=20, t=44, b=24),
@@ -1513,6 +1519,25 @@ with tab1:
                             f"(Good {pr.get('Good',0)*100:.1f}% · Standard {pr.get('Standard',0)*100:.1f}% · Poor {pr.get('Poor',0)*100:.1f}%)"
                         )
 
+        with st.expander("Security Settings: Change 4-Digit ATM PIN", expanded=False):
+            with st.form("customer_change_pin_form", border=False):
+                pc_1, pc_2, pc_3 = st.columns(3, gap="medium")
+                with pc_1:
+                    cur_pin = st.text_input("Current 4-Digit PIN", type="password", max_chars=4)
+                with pc_2:
+                    new_pin_1 = st.text_input("New 4-Digit PIN", type="password", max_chars=4)
+                with pc_3:
+                    new_pin_2 = st.text_input("Confirm New PIN", type="password", max_chars=4)
+                if st.form_submit_button("Update ATM PIN"):
+                    if new_pin_1 != new_pin_2:
+                        st.error("New PIN and confirmation do not match.")
+                    else:
+                        try:
+                            svc.change_pin(s, cur_pin, new_pin_1)
+                            st.success("Your ATM PIN has been updated securely (SHA-256 salted hash).")
+                        except ValueError as exc:
+                            st.error(str(exc))
+
 
 # =========================================================================== #
 # TAB 2: DUAL CREDIT RISK MODELS (METHOD 1: I-SCORE & METHOD 2: ALTMAN Z)
@@ -1569,8 +1594,11 @@ with tab2:
                     w_util = st.slider("Credit Utilization Ratio (% · <30% optimal)", 0.0, 100.0, 24.0, step=1.0)
                     w_years = st.slider("Length of Credit History (Years)", 0.5, 25.0, 12.0, step=0.5)
                     st.markdown("**ATM Behavioral Activity**")
-                    w_dep = st.slider("Successful ATM Deposits (+5 pts each)", 0, 10, 2)
+                    w_dep = st.slider("ATM Deposits ($500–$1,999 · +5 pts each)", 0, 10, 2)
+                    w_hwd = st.slider("Heavy Withdrawals ($1,000+ · -2 pts each)", 0, 10, 0)
+                    w_mwd = st.slider("Major Withdrawals ($2,500+ · -5 pts each)", 0, 10, 0)
                     w_fail = st.slider("Failed ATM Transactions (-10 pts each)", 0, 10, 0)
+                    w_low_bal = st.checkbox("Low Account Balance (< $500 · -5 pts)", value=False)
                 with sc3:
                     st.markdown("**D. Credit Mix (10%) & E. New Credit (10%)**")
                     w_mix = st.selectbox("Credit Mix Quality", ["Good", "Standard", "Bad"], index=0)
@@ -1583,6 +1611,9 @@ with tab2:
                     credit_history_months=w_years * 12.0, credit_mix=w_mix,
                     distinct_credit_types=w_types, num_inquiries=w_inq,
                     atm_deposits=w_dep, atm_failed=w_fail,
+                    heavy_withdrawal_count=w_hwd + w_mwd,
+                    heavy_withdrawal_points=w_hwd * -2 + w_mwd * -5,
+                    low_balance_penalty=ce.LOW_BALANCE_PENALTY if w_low_bal else 0,
                 )
 
         ik1, ik2, ik3, ik4, ik5 = st.columns(5, gap="small")
@@ -1647,12 +1678,21 @@ with tab2:
 
         with st.container(border=True):
             st.markdown('<div class="section-eyebrow">Reference Standard</div><div class="section-heading">Official Egyptian Credit Bureau (I-Score) Scale</div>', unsafe_allow_html=True)
+            tier_desc = {
+                "Outstanding": "Low Risk ($10,000/day + Overdraft)",
+                "Very Good": "Low Risk ($10,000/day + Overdraft)",
+                "Satisfactory": "Medium (626–699) / Low (700)",
+                "Below Satisfactory": "High (521–579) / Medium (580–625)",
+                "High Risk": "High Risk ($2,000/day)",
+                "Defaulting": "High Risk ($2,000/day)",
+            }
             st.dataframe(pd.DataFrame([
                 {
                     "Minimum Score": lo,
                     "Maximum Score": hi,
                     "Score Category": label,
-                    "ATM Risk Tier": ce.risk_level_for((lo + hi) // 2),
+                    "Implied Annual PD": f"{ce.estimate_pd_from_score((lo + hi) // 2):.1f}%",
+                    "ATM Risk Tier": tier_desc.get(label, ce.risk_level_for((lo + hi) // 2)),
                     "Current Selection": "ACTIVE BAND" if label == res_iscore["iscore_category"] else "",
                 }
                 for lo, hi, label in ce.ISCORE_CATEGORIES
@@ -1748,6 +1788,18 @@ with tab2:
                         f'<div class="stmt-row"><span>Net Income</span><strong>${money(net_income)}</strong></div>'
                         f'</div>',
                         unsafe_allow_html=True,
+                    )
+
+                bs_diff = round(total_assets - (total_liabilities + market_value_equity), 2)
+                if abs(bs_diff) < 0.01:
+                    st.caption(
+                        f"✓ Balance Sheet Balanced: Total Assets (**${money(total_assets)}**) = "
+                        f"Liabilities + Equity (**${money(total_liabilities + market_value_equity)}**)."
+                    )
+                else:
+                    st.warning(
+                        f"Balance Sheet Imbalance: Total Assets (${money(total_assets)}) vs. "
+                        f"Liabilities + Equity (${money(total_liabilities + market_value_equity)}) — difference of ${money(abs(bs_diff))}."
                     )
             else:
                 def_wc = (pr["cash"] + pr["inventory"] + pr["accounts_receivable"]) - pr["accounts_payable"]
@@ -1882,7 +1934,9 @@ with tab2:
         with el_c2:
             with st.container(border=True, key="el_right_card"):
                 st.markdown('<div class="section-eyebrow">Stress Testing</div><div class="section-heading">Expected Loss Sensitivity vs. PD (%)</div>', unsafe_allow_html=True)
-                pd_axis = [round(x * 0.5, 1) for x in range(1, 41)]
+                max_pd = max(25.0, min(50.0, float(in_pd) + 5.0))
+                steps = int(round(max_pd * 2))
+                pd_axis = [round(x * 0.5, 1) for x in range(1, steps + 1)]
                 el_axis = [(p / 100.0) * (in_lgd / 100.0) * in_ead for p in pd_axis]
                 fig_el = go.Figure()
                 fig_el.add_trace(go.Scatter(
@@ -1893,7 +1947,8 @@ with tab2:
                 fig_el.add_trace(go.Scatter(
                     x=[in_pd], y=[el_res["expected_loss"]], mode="markers+text",
                     marker=dict(color="#DC2626", size=11),
-                    text=[f"  Current: ${money(el_res['expected_loss'])}"], textposition="middle right",
+                    text=[f"  Current: ${money(el_res['expected_loss'])}"],
+                    textposition="top left" if in_pd >= max_pd * 0.72 else "middle right",
                     name="Current Selection",
                 ))
                 fig_el.update_layout(
@@ -1960,7 +2015,7 @@ with tab3:
     with m5:
         render_kpi_card("Failed ATM Transactions", f"{failed_tx_cnt} Declined", "Behavioral Risk Alerts", tone="warning" if failed_tx_cnt > 0 else "positive")
     with m6:
-        render_kpi_card("Portfolio Expected Loss (EL)", f"${money(portfolio_el)}", f"Active Exposure (EAD): ${money(portfolio_ead)}", tone="warning")
+        render_kpi_card("Portfolio Expected Loss (EL)", f"${money(portfolio_el)}", f"EAD: ${money(portfolio_ead)} · LGD 50%", tone="warning")
 
     # 3 Balanced Charts Row (Donut legend cleanly outside the chart with generous bottom margin)
     pc1, pc2, pc3 = st.columns([1.22, 0.96, 1.12], gap="medium")
@@ -2253,7 +2308,10 @@ with tab4:
                 run_scenario(f"Normal Withdrawal (${money(norm_amt)})", lambda: svc.withdraw(sim_session, norm_amt))
 
         with sb_row1[1]:
-            od_amt = round(sim_info_before["balance"] + 500.0, 2)
+            if sim_info_before["overdraft_eligible"] and sim_info_before["balance"] < sim_info_before["remaining_today"]:
+                od_amt = min(round(sim_info_before["balance"] + 500.0, 2), round(sim_info_before["remaining_today"], 2))
+            else:
+                od_amt = round(sim_info_before["balance"] + 500.0, 2)
             if st.button(f"Trigger Smart Overdraft (${money(od_amt)})", use_container_width=True):
                 run_scenario(f"Trigger Smart Overdraft (${money(od_amt)})", lambda: svc.withdraw(sim_session, od_amt))
 
@@ -2263,7 +2321,7 @@ with tab4:
                 run_scenario(f"Simulate Failed Withdrawal (${money(fail_amt)})", lambda: svc.withdraw(sim_session, fail_amt))
 
         with sb_row2[0]:
-            if st.button("Deposit Cash (+$1,000.00 → +5 I-Score)", use_container_width=True):
+            if st.button("Deposit Cash ($1,000.00 · +5 pts tier)", use_container_width=True):
                 run_scenario("Deposit Cash ($1,000.00)", lambda: svc.deposit(sim_session, 1000.0))
 
         with sb_row2[1]:
