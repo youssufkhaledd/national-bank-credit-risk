@@ -89,10 +89,10 @@ st.markdown(
     .stApp {
         background: linear-gradient(180deg, #EEF3F8 0%, #F8FAFC 45%, #F1F5F9 100%);
     }
-    /* Generous bottom clearance (84px) so Streamlit Cloud's fixed "Manage app" badge never overlaps footer/controls */
+    /* Generous bottom clearance (108px) so Streamlit Cloud's fixed "Manage app" badge never overlaps footer/controls */
     .block-container {
         padding-top: 1.25rem !important;
-        padding-bottom: 84px !important;
+        padding-bottom: 108px !important;
         max-width: 1360px;
     }
 
@@ -651,19 +651,86 @@ st.markdown(
         font-weight: 800; font-size: 16px; flex-shrink: 0;
     }
 
-    /* Subtle Executive Footer */
+    /* Compact Banking FX Table (All 5 columns fit cleanly at 1440px, 862px, and 390px) */
+    .fx-table-wrap {
+        width: 100%;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        overflow-x: auto;
+        background: #FFFFFF;
+    }
+    .fx-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.80rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .fx-table thead th {
+        background: #F8FAFC;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 9px 7px;
+        border-bottom: 1px solid #E2E8F0;
+        white-space: nowrap;
+        text-align: left;
+    }
+    .fx-table thead th.num,
+    .fx-table tbody td.num {
+        text-align: right;
+    }
+    .fx-table tbody td {
+        padding: 8px 7px;
+        border-bottom: 1px solid #F1F5F9;
+        color: #0F172A;
+        white-space: nowrap;
+    }
+    .fx-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .fx-table tbody tr:hover td {
+        background: #F8FAFC;
+    }
+    .fx-table td.fx-code-cell {
+        font-weight: 700;
+        color: #0B2545;
+    }
+    .fx-table td.fx-mid-cell {
+        font-weight: 700;
+        color: #0E7490;
+    }
+    @media (max-width: 1024px) {
+        .fx-table { font-size: 0.75rem; }
+        .fx-table thead th { font-size: 0.68rem; padding: 8px 5px; }
+        .fx-table tbody td { padding: 7px 5px; }
+    }
+    @media (max-width: 640px) {
+        .fx-table { font-size: 0.69rem; }
+        .fx-table thead th { font-size: 0.61rem; padding: 6px 3px; letter-spacing: 0.01em; }
+        .fx-table tbody td { padding: 6px 3px; }
+    }
+
+    /* Subtle Executive Footer (Right clearance prevents overlap with Streamlit Cloud "< Manage app" badge) */
     .bank-footer {
         margin-top: 28px;
         padding-top: 14px;
+        padding-bottom: 12px;
         border-top: 1px solid #DCE4EC;
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px 16px;
         font-size: 0.76rem;
         color: #64748B;
         font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 641px) {
+        .bank-footer {
+            padding-right: 156px;
+        }
     }
 
     /* Desktop Equal-Height Cards (No Clipping / Overflow on Mobile) */
@@ -1211,16 +1278,35 @@ with tab1:
                     unsafe_allow_html=True,
                 )
 
-                st.dataframe(pd.DataFrame([
-                    {
-                        "Currency": f"{r['Currency']} ({r['Symbol']})",
-                        "Code": r["Code"],
-                        "ATM Buy (EGP)": f"{r['ATM Buy (EGP)']:.2f} EGP",
-                        "ATM Sell (EGP)": f"{r['ATM Sell (EGP)']:.2f} EGP",
-                        "Mid Rate (EGP)": f"{r['Mid_EGP']:.2f} EGP",
-                    }
+                fx_rows_html = "".join(
+                    f"<tr>"
+                    f"<td>{html.escape(r['Currency'])} ({html.escape(r['Symbol'])})</td>"
+                    f"<td class='fx-code-cell'>{html.escape(r['Code'])}</td>"
+                    f"<td class='num'>{r['ATM Buy (EGP)']:.2f}</td>"
+                    f"<td class='num'>{r['ATM Sell (EGP)']:.2f}</td>"
+                    f"<td class='num fx-mid-cell'>{r['Mid_EGP']:.2f}</td>"
+                    f"</tr>"
                     for r in FX_RATES
-                ]), use_container_width=True, hide_index=True)
+                )
+                st.markdown(
+                    f"""
+                    <div class="fx-table-wrap">
+                      <table class="fx-table">
+                        <thead>
+                          <tr>
+                            <th>Currency</th>
+                            <th>Code</th>
+                            <th class="num">Buy (EGP)</th>
+                            <th class="num">Sell (EGP)</th>
+                            <th class="num">Mid (EGP)</th>
+                          </tr>
+                        </thead>
+                        <tbody>{fx_rows_html}</tbody>
+                      </table>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     else:
         # Authenticated Private Cardholder Portal
@@ -2078,7 +2164,7 @@ with tab4:
         sc1, sc2 = st.columns([1.35, 1], gap="medium")
         with sc1:
             sim_c_lbls = [
-                f"#{c['customer_id']} {c['customer_name']} · I-Score {c['credit_score']} · ${money(c['balance'])}"
+                f"#{c['customer_id']} {c['customer_name']} · {c['credit_score']} · ${c['balance']:,.0f}"
                 for c in sim_customers
             ]
             s_c_idx = st.selectbox("1. Select Customer:", range(len(sim_c_lbls)), format_func=lambda i: sim_c_lbls[i])
