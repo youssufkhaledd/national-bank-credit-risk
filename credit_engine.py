@@ -49,6 +49,31 @@ BASE_SCORE = 600
 HISTORY_WEIGHTS = {"Paid": 25, "Active": -15, "Late": -40, "Default": -80}
 DEPOSIT_BONUS = 5
 FAILED_TXN_PENALTY = -10
+MAX_DEPOSIT_BONUS_TOTAL = 80
+LOW_BALANCE_THRESHOLD = 500.0
+LOW_BALANCE_PENALTY = -5
+
+
+def deposit_points_for_amount(amount):
+    """Tiered I-Score bonus based on deposit size (prevents +5 pts for tiny $1 deposits)."""
+    amt = float(amount or 0.0)
+    if amt < 100.0:
+        return 0
+    if amt < 500.0:
+        return 2
+    if amt < 2000.0:
+        return 5
+    return 8
+
+
+def withdrawal_penalty_for_amount(amount):
+    """Liquidity outflow adjustment for heavy single cash withdrawals (routine <$1,000 is neutral)."""
+    amt = float(amount or 0.0)
+    if amt >= 2500.0:
+        return -5
+    if amt >= 1000.0:
+        return -2
+    return 0
 
 # ML class -> baseline anchor
 ML_ANCHORS = {"Poor": 500, "Standard": 600, "Good": 700}
@@ -189,6 +214,10 @@ def compute_iscore_from_inputs(
     atm_deposits=0,
     atm_failed=0,
     active_overdraft_amount=0.0,
+    deposit_points_override=None,
+    heavy_withdrawal_count=0,
+    heavy_withdrawal_points=0,
+    low_balance_penalty=0,
 ):
     """
     Pure I-Score 5-pillar calculation (works both for DB customers and custom
@@ -250,10 +279,18 @@ def compute_iscore_from_inputs(
 
     iscore_5factor = MIN_SCORE + pay_pts + util_pts + age_pts + mix_pts + inq_pts
 
-    # Live ATM Behavioral Risk Adjustment (+5 Deposit, -10 Failed ATM Transaction)
-    deposit_points = int(atm_deposits) * DEPOSIT_BONUS
+    # Live ATM Behavioral Risk Adjustment:
+    #   - Tiered Deposits (<$100: +0, $100-$499: +2, $500-$1,999: +5, $2,000+: +8; capped at +80)
+    #   - Heavy Cash Withdrawals ($1,000-$2,499: -2, $2,500+: -5) & Low-Balance (<$500: -5)
+    #   - Failed ATM Transactions (-10 each)
+    if deposit_points_override is not None:
+        deposit_points = min(MAX_DEPOSIT_BONUS_TOTAL, int(deposit_points_override))
+    else:
+        deposit_points = min(MAX_DEPOSIT_BONUS_TOTAL, int(atm_deposits) * DEPOSIT_BONUS)
+    heavy_wd_pts = int(heavy_withdrawal_points)
+    low_bal_pts = int(low_balance_penalty)
     failed_points = int(atm_failed) * FAILED_TXN_PENALTY
-    behavioral_points = deposit_points + failed_points
+    behavioral_points = deposit_points + heavy_wd_pts + low_bal_pts + failed_points
 
     raw_score = round(iscore_5factor + behavioral_points)
     final_score = max(MIN_SCORE, min(MAX_SCORE, int(raw_score)))
@@ -315,6 +352,9 @@ def compute_iscore_from_inputs(
         "pillars": pillars,
         "deposit_count": int(atm_deposits),
         "deposit_points": deposit_points,
+        "heavy_withdrawal_count": int(heavy_withdrawal_count),
+        "heavy_withdrawal_points": heavy_wd_pts,
+        "low_balance_penalty": low_bal_pts,
         "failed_count": int(atm_failed),
         "failed_points": failed_points,
         "behavioral_points": behavioral_points,
@@ -477,17 +517,41 @@ def calculate_score(conn, customer_id):
         (customer_id,),
     ).fetchone()[0]
 
-    atm = conn.execute(
-        """SELECT
-             COALESCE(SUM(CASE WHEN t.tran_status = 'Success'
-                               AND t.tran_type = 'Deposit' THEN 1 END), 0) AS deposits,
-             COALESCE(SUM(CASE WHEN t.tran_status = 'Failed' THEN 1 END), 0) AS failed
+    atm_rows = conn.execute(
+        """SELECT t.tran_type, t.amount, t.tran_status
            FROM ATM_transaction t
            JOIN ATM_card c ON c.card_id = t.card_id
            JOIN account a  ON a.acc_id  = c.acc_id
            WHERE a.customer_id = ?""",
         (customer_id,),
+    ).fetchall()
+
+    dep_count = 0
+    dep_pts_raw = 0
+    heavy_wd_count = 0
+    heavy_wd_pts = 0
+    failed_count = 0
+    for tr in atm_rows:
+        st_val = tr["tran_status"]
+        tp_val = tr["tran_type"]
+        amt_val = float(tr["amount"] or 0.0)
+        if st_val == "Failed":
+            failed_count += 1
+        elif st_val == "Success" and tp_val == "Deposit":
+            dep_count += 1
+            dep_pts_raw += deposit_points_for_amount(amt_val)
+        elif st_val == "Success" and tp_val == "Withdrawal":
+            pen = withdrawal_penalty_for_amount(amt_val)
+            if pen < 0:
+                heavy_wd_count += 1
+                heavy_wd_pts += pen
+
+    bal_row = conn.execute(
+        "SELECT COALESCE(SUM(balance), 0) AS total_bal FROM account WHERE customer_id = ?",
+        (customer_id,),
     ).fetchone()
+    current_balance = float(bal_row["total_bal"]) if bal_row else 0.0
+    low_bal_pen = LOW_BALANCE_PENALTY if current_balance < LOW_BALANCE_THRESHOLD else 0
 
     fp = conn.execute(
         "SELECT * FROM financial_profile WHERE customer_id = ?", (customer_id,)
@@ -531,9 +595,13 @@ def calculate_score(conn, customer_id):
         credit_mix=c_mix,
         distinct_credit_types=distinct_types,
         num_inquiries=inquiries,
-        atm_deposits=atm["deposits"],
-        atm_failed=atm["failed"],
+        atm_deposits=dep_count,
+        atm_failed=failed_count,
         active_overdraft_amount=active_overdraft,
+        deposit_points_override=dep_pts_raw,
+        heavy_withdrawal_count=heavy_wd_count,
+        heavy_withdrawal_points=heavy_wd_pts,
+        low_balance_penalty=low_bal_pen,
     )
 
     ml = ml_assessment(conn, customer_id)
@@ -554,6 +622,9 @@ def calculate_score(conn, customer_id):
         "history_points": history_points,
         "deposit_count": iscore["deposit_count"],
         "deposit_points": iscore["deposit_points"],
+        "heavy_withdrawal_count": iscore["heavy_withdrawal_count"],
+        "heavy_withdrawal_points": iscore["heavy_withdrawal_points"],
+        "low_balance_penalty": iscore["low_balance_penalty"],
         "failed_count": iscore["failed_count"],
         "failed_points": iscore["failed_points"],
         "behavioral_points": iscore["behavioral_points"],

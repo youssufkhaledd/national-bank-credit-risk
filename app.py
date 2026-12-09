@@ -1399,10 +1399,10 @@ with tab1:
         with act1:
             with st.container(border=True, height=385):
                 st.markdown('<div class="section-eyebrow">Cash In</div><div class="section-heading">Deposit Cash</div>', unsafe_allow_html=True)
-                st.caption("Positive behavioral signal: **+5 I-Score pts** per successful deposit.")
+                st.caption("Tiered I-Score bonus: **<$100 (+0)** · **$100–$499 (+2)** · **$500–$1,999 (+5)** · **$2,000+ (+8 pts)**.")
                 with st.form("customer_deposit_form", border=False):
                     dep_amt = st.number_input("Deposit Amount ($)", min_value=1.0, max_value=100000.0, value=500.0, step=50.0)
-                    if st.form_submit_button("Confirm Deposit (+5 pts)", use_container_width=True):
+                    if st.form_submit_button("Confirm Deposit", use_container_width=True):
                         try:
                             st.session_state.last_tx_result = svc.deposit(s, dep_amt)
                             st.rerun()
@@ -1414,13 +1414,13 @@ with tab1:
                 st.markdown('<div class="section-eyebrow">Cash Out</div><div class="section-heading">Withdraw Cash</div>', unsafe_allow_html=True)
                 if profile["overdraft_eligible"]:
                     st.caption(
-                        f"Smart Overdraft active up to **${money(profile['overdraft_available'])}** "
-                        f"(accessible: **${money(bal_usd + profile['overdraft_available'])}**, capped by daily limit)."
+                        f"Overdraft up to **${money(profile['overdraft_available'])}** (accessible **${money(bal_usd + profile['overdraft_available'])}**). "
+                        "Score impact: **$1k+ (-2)** · **$2.5k+ (-5)** · **Bal <$500 (-5)** · **Overdraft (-15+)** · **Failed (-10)**."
                     )
                 else:
                     st.caption(
                         f"Max allowed: **${money(min(bal_usd, profile['remaining_today']))}**. "
-                        "Declined withdrawals incur a **-10 pts** behavioral penalty."
+                        "Score impact: **$1k+ (-2)** · **$2.5k+ (-5)** · **Bal <$500 (-5)** · **Failed (-10 pts)**."
                     )
                 with st.form("customer_withdraw_form", border=False):
                     wd_amt = st.number_input("Withdrawal Amount ($)", min_value=1.0, max_value=50000.0, value=500.0, step=100.0)
@@ -1498,6 +1498,13 @@ with tab1:
                             "Score %": f"{p['score_pct']:.1f}%",
                         }
                         for p in b["pillars"]
+                    ] + [
+                        {
+                            "Pillar": "ATM Behavior (Deposits / Outflow / Failed)",
+                            "Weight": "Live",
+                            "Earned": f"{b['behavioral_points']:+d} pts",
+                            "Score %": f"Dep +{b['deposit_points']} · Out {b.get('heavy_withdrawal_points', 0)} · LowBal {b.get('low_balance_penalty', 0)} · Fail {b['failed_points']}",
+                        }
                     ]), use_container_width=True, hide_index=True)
                     if b.get("ml"):
                         pr = b["ml"]["probabilities"]
@@ -1621,7 +1628,12 @@ with tab2:
                     "Weight": "Live",
                     "Earned Points": f"{res_iscore['behavioral_points']:+d} pts",
                     "Score %": "-",
-                    "Scoring Basis": f"{res_iscore['deposit_count']} deposits (+{res_iscore['deposit_points']}), {res_iscore['failed_count']} failed ({res_iscore['failed_points']})",
+                    "Scoring Basis": (
+                        f"{res_iscore['deposit_count']} deposits (+{res_iscore['deposit_points']} tiered), "
+                        f"{res_iscore.get('heavy_withdrawal_count', 0)} heavy withdrawals ({res_iscore.get('heavy_withdrawal_points', 0)}), "
+                        f"low-balance ({res_iscore.get('low_balance_penalty', 0)}), "
+                        f"{res_iscore['failed_count']} failed ({res_iscore['failed_points']})"
+                    ),
                 }
             ]), use_container_width=True, hide_index=True)
 
