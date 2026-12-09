@@ -772,20 +772,29 @@ st.markdown(
 
 
 # --------------------------------------------------------------------------- #
-# Foreign Currency Exchange Rates in Egyptian Pounds (1 USD = 54.00 EGP)
+# Foreign Currency Exchange Rates in Egyptian Pounds — Central Bank of Egypt
+# Official CBE Rates (Updated: Dec 9, 2026)
 # --------------------------------------------------------------------------- #
+FX_UPDATED_DATE = "Dec 9, 2026"
 FX_RATES = [
-    {"Currency": "US Dollar", "Symbol": "$", "Code": "USD", "ATM Buy (EGP)": 53.85, "ATM Sell (EGP)": 54.15, "Mid_EGP": 54.00},
-    {"Currency": "Euro", "Symbol": "€", "Code": "EUR", "ATM Buy (EGP)": 58.35, "ATM Sell (EGP)": 58.75, "Mid_EGP": 58.55},
-    {"Currency": "British Pound", "Symbol": "£", "Code": "GBP", "ATM Buy (EGP)": 68.25, "ATM Sell (EGP)": 68.75, "Mid_EGP": 68.50},
-    {"Currency": "Saudi Riyal", "Symbol": "SR", "Code": "SAR", "ATM Buy (EGP)": 14.35, "ATM Sell (EGP)": 14.45, "Mid_EGP": 14.40},
-    {"Currency": "UAE Dirham", "Symbol": "AED", "Code": "AED", "ATM Buy (EGP)": 14.65, "ATM Sell (EGP)": 14.75, "Mid_EGP": 14.70},
-    {"Currency": "Kuwaiti Dinar", "Symbol": "KD", "Code": "KWD", "ATM Buy (EGP)": 175.20, "ATM Sell (EGP)": 176.40, "Mid_EGP": 175.80},
-    {"Currency": "Swiss Franc", "Symbol": "Fr", "Code": "CHF", "ATM Buy (EGP)": 60.95, "ATM Sell (EGP)": 61.45, "Mid_EGP": 61.20},
-    {"Currency": "Japanese Yen", "Symbol": "¥", "Code": "JPY", "ATM Buy (EGP)": 0.3485, "ATM Sell (EGP)": 0.3515, "Mid_EGP": 0.3500},
+    {"Currency": "US Dollar", "Symbol": "$", "Code": "USD", "ATM Buy (EGP)": 54.07, "ATM Sell (EGP)": 54.17, "Mid_EGP": 54.12},
+    {"Currency": "Euro", "Symbol": "€", "Code": "EUR", "ATM Buy (EGP)": 58.68, "ATM Sell (EGP)": 58.90, "Mid_EGP": 58.79},
+    {"Currency": "British Pound", "Symbol": "£", "Code": "GBP", "ATM Buy (EGP)": 70.30, "ATM Sell (EGP)": 70.62, "Mid_EGP": 70.46},
+    {"Currency": "Saudi Riyal", "Symbol": "SR", "Code": "SAR", "ATM Buy (EGP)": 14.40, "ATM Sell (EGP)": 14.43, "Mid_EGP": 14.42},
+    {"Currency": "UAE Dirham", "Symbol": "AED", "Code": "AED", "ATM Buy (EGP)": 14.72, "ATM Sell (EGP)": 14.75, "Mid_EGP": 14.74},
+    {"Currency": "Kuwaiti Dinar", "Symbol": "KD", "Code": "KWD", "ATM Buy (EGP)": 174.79, "ATM Sell (EGP)": 175.06, "Mid_EGP": 174.92},
+    {"Currency": "Swiss Franc", "Symbol": "Fr", "Code": "CHF", "ATM Buy (EGP)": 63.14, "ATM Sell (EGP)": 63.40, "Mid_EGP": 63.27},
+    {"Currency": "Japanese Yen", "Symbol": "¥", "Code": "JPY", "ATM Buy (EGP)": 0.3352, "ATM Sell (EGP)": 0.3371, "Mid_EGP": 0.3361},
 ]
 EGP_PER_UNIT = {"EGP": 1.0, **{r["Code"]: r["Mid_EGP"] for r in FX_RATES}}
+USD_BUY_EGP = FX_RATES[0]["ATM Buy (EGP)"]
+USD_SELL_EGP = FX_RATES[0]["ATM Sell (EGP)"]
+USD_MID_EGP = EGP_PER_UNIT["USD"]
 PLOTLY_CFG = {"displayModeBar": False}
+
+
+def fmt_fx(val: float, code: str) -> str:
+    return f"{val:.4f}" if code == "JPY" else f"{val:.2f}"
 
 ALTMAN_SHORT_LABELS = {
     "Arabic Manufacturing Ltd. (Lecture Case — Safe Zone)": "Arabic Mfg. Ltd. (Safe Zone · Z=3.43)",
@@ -926,7 +935,7 @@ def show_tx_feedback(res):
     if res.success:
         st.success(
             f"**{res.tran_type} Approved:** {res.message}  \n"
-            f"**Balance:** `${money(res.balance)}` (`{money(res.balance * 54.0)} EGP`)  •  "
+            f"**Balance:** `${money(res.balance)}` (`{money(res.balance * USD_MID_EGP)} EGP`)  •  "
             f"**I-Score:** `{delta_str}` — **{cat_after}** ({res.risk_after} Risk)"
         )
     else:
@@ -1115,7 +1124,7 @@ svc = get_atm_service()
 conn = svc.conn
 
 st.markdown(
-    """
+    f"""
     <div class="bank-hero">
       <div class="bank-hero-left">
         <div class="bank-emblem">NB</div>
@@ -1127,8 +1136,8 @@ st.markdown(
       </div>
       <div class="hero-right">
         <div class="fx-pill">
-          <span class="fx-pill-label">Official EGP FX Rate</span>
-          <span class="fx-pill-val">1 USD = 54.00 EGP</span>
+          <span class="fx-pill-label">CBE FX Rate &bull; {FX_UPDATED_DATE}</span>
+          <span class="fx-pill-val">1 USD = {USD_MID_EGP:.2f} EGP</span>
         </div>
         <div class="model-pill">
           <span class="model-pill-label">Dual Scoring Models</span>
@@ -1234,7 +1243,7 @@ with tab1:
                 st.markdown(
                     '<div class="section-eyebrow">Treasury &amp; Foreign Exchange</div>'
                     '<div class="section-heading">Foreign Currency Exchange Rates in Egyptian Pound (EGP)</div>'
-                    '<div class="section-desc">Official ATM exchange board benchmarked at <strong style="color:#0B2545;">1 USD = 54.00 EGP</strong> &nbsp;&middot;&nbsp; Buy <strong style="color:#0B2545;">53.85 EGP</strong> &nbsp;/&nbsp; Sell <strong style="color:#0B2545;">54.15 EGP</strong></div>',
+                    f'<div class="section-desc">Central Bank of Egypt (CBE) official rates ({FX_UPDATED_DATE}) &nbsp;&middot;&nbsp; <strong style="color:#0B2545;">1 USD = {USD_MID_EGP:.2f} EGP</strong> &nbsp;&middot;&nbsp; Buy <strong style="color:#0B2545;">{USD_BUY_EGP:.2f} EGP</strong> &nbsp;/&nbsp; Sell <strong style="color:#0B2545;">{USD_SELL_EGP:.2f} EGP</strong></div>',
                     unsafe_allow_html=True,
                 )
 
@@ -1282,9 +1291,9 @@ with tab1:
                     f"<tr>"
                     f"<td>{html.escape(r['Currency'])} ({html.escape(r['Symbol'])})</td>"
                     f"<td class='fx-code-cell'>{html.escape(r['Code'])}</td>"
-                    f"<td class='num'>{r['ATM Buy (EGP)']:.2f}</td>"
-                    f"<td class='num'>{r['ATM Sell (EGP)']:.2f}</td>"
-                    f"<td class='num fx-mid-cell'>{r['Mid_EGP']:.2f}</td>"
+                    f"<td class='num'>{fmt_fx(r['ATM Buy (EGP)'], r['Code'])}</td>"
+                    f"<td class='num'>{fmt_fx(r['ATM Sell (EGP)'], r['Code'])}</td>"
+                    f"<td class='num fx-mid-cell'>{fmt_fx(r['Mid_EGP'], r['Code'])}</td>"
                     f"</tr>"
                     for r in FX_RATES
                 )
@@ -1354,7 +1363,7 @@ with tab1:
         # Semantic KPI Cards (No misleading green up arrows)
         k1, k2, k3, k4, k5 = st.columns(5, gap="small")
         with k1:
-            render_kpi_card("Available Balance", f"${money(bal_usd)}", f"{money(bal_egp)} EGP (@ 54)", tone="neutral")
+            render_kpi_card("Available Balance", f"${money(bal_usd)}", f"{money(bal_egp)} EGP (@ {USD_MID_EGP:.2f})", tone="neutral")
         with k2:
             render_kpi_card("Egyptian I-Score", f"{latest['credit_score']} / 850", iscore_cat, tone=tone_for_iscore_category(iscore_cat))
         with k3:
@@ -1374,7 +1383,7 @@ with tab1:
         st.progress(
             used_ratio,
             text=f"Daily Withdrawal Limit Usage: ${money(profile['withdrawn_today'])} / ${money(profile['daily_limit'])}  •  "
-                 f"Foreign Equivalents (1 USD = 54 EGP): {money(bal_egp)} EGP | €{money(bal_egp / EGP_PER_UNIT['EUR'])} EUR | {money(bal_egp / EGP_PER_UNIT['SAR'])} SAR",
+                 f"Foreign Equivalents (1 USD = {USD_MID_EGP:.2f} EGP): {money(bal_egp)} EGP | €{money(bal_egp / EGP_PER_UNIT['EUR'])} EUR | {money(bal_egp / EGP_PER_UNIT['SAR'])} SAR",
         )
 
         g1, g2 = st.columns([1.0, 1.15], gap="medium")
@@ -1856,7 +1865,7 @@ with tab2:
                 with ek1:
                     render_kpi_card("Expected Loss (USD)", f"${money(el_res['expected_loss'])}", f"{el_res['expected_loss_pct']:.2f}% of EAD", tone=el_tone)
                 with ek2:
-                    render_kpi_card("Expected Loss (EGP)", f"{money(el_res['expected_loss'] * 54.0)} EGP", "Benchmark: 54 EGP/USD", tone="neutral")
+                    render_kpi_card("Expected Loss (EGP)", f"{money(el_res['expected_loss'] * USD_MID_EGP)} EGP", f"CBE Rate: {USD_MID_EGP:.2f} EGP/USD", tone="neutral")
 
         with el_c2:
             with st.container(border=True, key="el_right_card"):
@@ -1929,7 +1938,7 @@ with tab3:
     with m1:
         render_kpi_card("Total Customers", f"{total_customers:,}", "3 Demo + 50 Kaggle Profiles", tone="neutral")
     with m2:
-        render_kpi_card("Total Bank Deposits", f"${money(total_balance_usd)}", f"{money(total_balance_usd * 54.0 / 1e6)}M EGP (@ 54 EGP/USD)", tone="neutral")
+        render_kpi_card("Total Bank Deposits", f"${money(total_balance_usd)}", f"{money(total_balance_usd * USD_MID_EGP / 1e6)}M EGP (@ {USD_MID_EGP:.2f} EGP/USD)", tone="neutral")
     with m3:
         render_kpi_card("Average Egyptian I-Score", f"{avg_score:.1f} / 850", avg_cat, tone=tone_for_iscore_category(avg_cat))
 
@@ -2278,7 +2287,7 @@ with tab4:
             with st.container(border=True):
                 st.markdown('<div class="section-eyebrow">Snapshot 1</div><div class="section-heading">BEFORE Transaction</div>', unsafe_allow_html=True)
                 st.dataframe(pd.DataFrame([
-                    {"Metric": "Account Balance", "Value": f"${money(bef['balance'])} ({money(bef['balance']*54)} EGP)"},
+                    {"Metric": "Account Balance", "Value": f"${money(bef['balance'])} ({money(bef['balance'] * USD_MID_EGP)} EGP)"},
                     {"Metric": "Egyptian I-Score", "Value": f"{bef['credit_score']}"},
                     {"Metric": "I-Score Category", "Value": bef["iscore_category"]},
                     {"Metric": "ATM Risk Tier", "Value": bef["risk_level"]},
@@ -2290,7 +2299,7 @@ with tab4:
             with st.container(border=True):
                 st.markdown('<div class="section-eyebrow">Snapshot 2</div><div class="section-heading">AFTER Transaction (Live DB)</div>', unsafe_allow_html=True)
                 st.dataframe(pd.DataFrame([
-                    {"Metric": "Account Balance", "Value": f"${money(aft['balance'])} ({money(aft['balance']*54)} EGP)", "Delta": f"{aft['balance']-bef['balance']:+,.2f} USD"},
+                    {"Metric": "Account Balance", "Value": f"${money(aft['balance'])} ({money(aft['balance'] * USD_MID_EGP)} EGP)", "Delta": f"{aft['balance']-bef['balance']:+,.2f} USD"},
                     {"Metric": "Egyptian I-Score", "Value": f"{aft['credit_score']}", "Delta": f"{aft['credit_score']-bef['credit_score']:+d} pts"},
                     {"Metric": "I-Score Category", "Value": aft["iscore_category"], "Delta": "Unchanged" if aft["iscore_category"] == bef["iscore_category"] else f"{bef['iscore_category']} → {aft['iscore_category']}"},
                     {"Metric": "ATM Risk Tier", "Value": aft["risk_level"], "Delta": "Unchanged" if aft["risk_level"] == bef["risk_level"] else f"{bef['risk_level']} → {aft['risk_level']}"},
@@ -2342,10 +2351,10 @@ with tab4:
 
 # Executive Footer
 st.markdown(
-    """
+    f"""
     <div class="bank-footer">
       <span><strong>National Digital Banking &amp; Credit Risk Platform</strong> &bull; Integrated SQLite Core &amp; Dual Credit Risk Engine</span>
-      <span>Egyptian Credit Bureau I-Score (300–850) &bull; Altman Z-Score &bull; Expected Loss (PD &times; LGD &times; EAD) &bull; FX Benchmark: 1 USD = 54.00 EGP</span>
+      <span>Egyptian Credit Bureau I-Score (300–850) &bull; Altman Z-Score &bull; Expected Loss (PD &times; LGD &times; EAD) &bull; CBE FX ({FX_UPDATED_DATE}): 1 USD = {USD_MID_EGP:.2f} EGP</span>
     </div>
     """,
     unsafe_allow_html=True,
