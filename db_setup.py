@@ -39,6 +39,33 @@ def hash_pin(card_num, pin):
     return hashlib.sha256(f"{card_num}:{pin}".encode("utf-8")).hexdigest()
 
 
+def ensure_audit_table(conn):
+    """Ensure the security/admin audit_log table exists on any existing DB."""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS audit_log (
+               audit_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+               actor      TEXT    NOT NULL,
+               action     TEXT    NOT NULL,
+               target     TEXT    NOT NULL,
+               details    TEXT,
+               created_at TEXT    NOT NULL
+           )"""
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC, audit_id DESC)"
+    )
+
+
+def log_audit(conn, actor, action, target, details=""):
+    """Insert a structured compliance audit entry (Who, What, Target, Details, When)."""
+    ensure_audit_table(conn)
+    conn.execute(
+        """INSERT INTO audit_log (actor, action, target, details, created_at)
+           VALUES (?, ?, ?, ?, ?)""",
+        (str(actor), str(action), str(target), str(details), datetime.now().strftime(DATETIME_FMT)),
+    )
+
+
 PROFILE_COLUMNS = [
     "occupation", "age", "annual_income", "monthly_inhand_salary", "num_bank_accounts",
     "num_credit_card", "interest_rate", "num_of_loan", "type_of_loan",
@@ -171,11 +198,21 @@ CREATE TABLE financial_profile (
     monthly_balance          REAL
 );
 
+CREATE TABLE audit_log (
+    audit_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor      TEXT    NOT NULL,
+    action     TEXT    NOT NULL,
+    target     TEXT    NOT NULL,
+    details    TEXT,
+    created_at TEXT    NOT NULL
+);
+
 CREATE INDEX idx_account_customer   ON account(customer_id);
 CREATE INDEX idx_card_account       ON ATM_card(acc_id);
 CREATE INDEX idx_tran_card_date     ON ATM_transaction(card_id, tran_date);
 CREATE INDEX idx_history_customer   ON credit_history(customer_id, payment_status);
 CREATE INDEX idx_assessment_cust    ON credit_assessment(customer_id, asse_id);
+CREATE INDEX idx_audit_created      ON audit_log(created_at DESC, audit_id DESC);
 """
 
 

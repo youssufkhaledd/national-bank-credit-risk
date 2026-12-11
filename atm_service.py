@@ -18,11 +18,20 @@ import math
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 import credit_engine as ce
-from db_setup import DATE_FMT, DATETIME_FMT, DB_PATH, get_connection, hash_pin
+from db_setup import (
+    DATE_FMT,
+    DATETIME_FMT,
+    DB_PATH,
+    ensure_audit_table,
+    get_connection,
+    hash_pin,
+    insert_financial_profile,
+    log_audit,
+)
 
 MAX_PIN_ATTEMPTS = 3
 MAX_DEPOSIT_PER_TRANSACTION = 100000.00
@@ -80,6 +89,8 @@ class ATMService:
                 f"Database not found at {db_path}. Run 'python db_setup.py' first."
             )
         self.conn = get_connection(db_path)
+        with self.conn:
+            ensure_audit_table(self.conn)
         self._failed_pin_attempts = {}
 
     def close(self):
@@ -138,6 +149,13 @@ class ATMService:
                     self.conn.execute(
                         "UPDATE ATM_card SET card_status = 'Blocked' WHERE card_id = ?",
                         (row["card_id"],),
+                    )
+                    log_audit(
+                        self.conn,
+                        actor="ATM Security Engine",
+                        action="CARD_AUTO_BLOCKED",
+                        target=mask_card(card_num),
+                        details=f"Customer #{row['customer_id']} ({row['F_name']} {row['L_name']}) exceeded {MAX_PIN_ATTEMPTS} invalid PIN attempts.",
                     )
                 raise AuthenticationError(
                     f"Incorrect PIN entered {MAX_PIN_ATTEMPTS} times. "
@@ -472,3 +490,141 @@ class ATMService:
                 "UPDATE ATM_card SET pin = ? WHERE card_id = ?",
                 (hash_pin(session.card_num, new_pin), session.card_id),
             )
+            log_audit(
+                self.conn,
+                actor=f"Cardholder #{session.customer_id}",
+                action="PIN_CHANGED",
+                target=mask_card(session.card_num),
+                details=f"{session.customer_name} updated ATM PIN securely (SHA-256 salted hash).",
+            )
+
+    # ------------------------------------------------------------------ #
+    # DFD Processes 1.0 & 2.0: Customer, Account & ATM Card Onboarding
+    # ------------------------------------------------------------------ #
+    def onboard_customer(
+        self,
+        first_name,
+        last_name,
+        ssn,
+        dob="1995-01-01",
+        zone="Central Zone",
+        phone="+20-100-000-0000",
+        email="",
+        acc_type="Checking",
+        initial_balance=1000.0,
+        pin="1234",
+        actor="Bank Admin",
+    ):
+        """Register a new customer, open an account, issue a 16-digit ATM card, and score them."""
+        fn = (first_name or "").strip()
+        ln = (last_name or "").strip()
+        ssn_clean = (ssn or "").strip()
+        pin_clean = (pin or "").strip()
+        if not fn or not ln:
+            raise ValueError("First name and last name are required.")
+        if len(ssn_clean) < 5:
+            raise ValueError("National ID / SSN must be at least 5 characters.")
+        if not (pin_clean.isdigit() and len(pin_clean) == 4):
+            raise ValueError("Initial ATM PIN must be exactly 4 digits.")
+        if acc_type not in ("Checking", "Savings"):
+            raise ValueError("Account type must be Checking or Savings.")
+        bal = round(float(initial_balance), 2)
+        if not math.isfinite(bal) or bal < 0:
+            raise ValueError("Initial balance must be zero or greater.")
+
+        dup = self.conn.execute("SELECT ID FROM customer WHERE SSN = ?", (ssn_clean,)).fetchone()
+        if dup is not None:
+            raise ValueError(f"A customer with SSN / National ID '{ssn_clean}' already exists.")
+
+        today_dt = datetime.now()
+        today_str = today_dt.strftime(DATE_FMT)
+        expiry_str = (today_dt + timedelta(days=365 * 4)).strftime(DATE_FMT)
+
+        max_acc = self.conn.execute("SELECT COALESCE(MAX(acc_id), 0) FROM account").fetchone()[0] + 1
+        acc_number = f"ACC-{100000 + max_acc}"
+        while self.conn.execute("SELECT 1 FROM account WHERE acc_number = ?", (acc_number,)).fetchone():
+            max_acc += 1
+            acc_number = f"ACC-{100000 + max_acc}"
+
+        seq = self.conn.execute("SELECT COALESCE(MAX(card_id), 0) FROM ATM_card").fetchone()[0] + 1
+        card_num = f"40009000{seq:08d}"
+        while self.conn.execute("SELECT 1 FROM ATM_card WHERE card_num = ?", (card_num,)).fetchone():
+            seq += 1
+            card_num = f"40009000{seq:08d}"
+
+        email_clean = (email or "").strip() or f"{fn.lower()}.{ln.lower()}@nationalbank.eg"
+        with self.conn:
+            cur = self.conn.execute(
+                """INSERT INTO customer (SSN, F_name, L_name, DOB, street, zone, phone, email)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (ssn_clean, fn, ln, dob, "Main Branch Onboarding", zone or "Central Zone", phone or "", email_clean),
+            )
+            cid = cur.lastrowid
+
+            acc_cur = self.conn.execute(
+                """INSERT INTO account (customer_id, acc_number, acc_type, balance, acc_status, opening_date)
+                   VALUES (?, ?, ?, ?, 'Active', ?)""",
+                (cid, acc_number, acc_type, bal, today_str),
+            )
+            acc_id = acc_cur.lastrowid
+
+            self.conn.execute(
+                """INSERT INTO ATM_card (acc_id, card_num, pin, card_status, issue_date, expiry_date)
+                   VALUES (?, ?, ?, 'Active', ?, ?)""",
+                (acc_id, card_num, hash_pin(card_num, pin_clean), today_str, expiry_str),
+            )
+
+            insert_financial_profile(
+                self.conn,
+                cid,
+                {
+                    "occupation": "Professional",
+                    "age": 30,
+                    "annual_income": max(24000.0, bal * 12.0),
+                    "monthly_inhand_salary": max(2000.0, bal),
+                    "num_bank_accounts": 1,
+                    "num_credit_card": 1,
+                    "interest_rate": 10,
+                    "num_of_loan": 0,
+                    "type_of_loan": "Not Specified",
+                    "delay_from_due_date": 0,
+                    "num_of_delayed_payment": 0,
+                    "changed_credit_limit": 2.0,
+                    "num_credit_inquiries": 1,
+                    "credit_mix": "Standard",
+                    "outstanding_debt": 0.0,
+                    "credit_utilization_ratio": 25.0,
+                    "credit_history_age_months": 36.0,
+                    "payment_of_min_amount": "No",
+                    "total_emi_per_month": 0.0,
+                    "amount_invested_monthly": 150.0,
+                    "payment_behaviour": "Low_spent_Medium_value_payments",
+                    "monthly_balance": min(1500.0, max(250.0, bal * 0.25)),
+                },
+                data_source="Branch Onboarding",
+            )
+            score_res = ce.update_credit_score(self.conn, cid)
+            log_audit(
+                self.conn,
+                actor=actor,
+                action="CUSTOMER_ONBOARD",
+                target=f"Customer #{cid} ({fn} {ln})",
+                details=f"Opened {acc_type} {acc_number} (${money(bal)}), issued card {mask_card(card_num)}, initial I-Score {score_res['score']} ({score_res['risk_level']} Risk).",
+            )
+
+        return {
+            "customer_id": cid,
+            "customer_name": f"{fn} {ln}",
+            "acc_number": acc_number,
+            "card_num": card_num,
+            "masked_card": mask_card(card_num),
+            "expiry_date": expiry_str,
+            "credit_score": score_res["score"],
+            "risk_level": score_res["risk_level"],
+        }
+
+    def list_audit_logs(self, limit=100):
+        ensure_audit_table(self.conn)
+        return self.conn.execute(
+            "SELECT * FROM audit_log ORDER BY audit_id DESC LIMIT ?", (limit,)
+        ).fetchall()

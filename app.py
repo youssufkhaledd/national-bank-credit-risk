@@ -30,7 +30,7 @@ import streamlit as st
 
 import credit_engine as ce
 from atm_service import ATMService, AuthenticationError, Session, mask_card, money
-from db_setup import BASE_DIR, CUSTOMERS, DB_PATH
+from db_setup import BASE_DIR, CUSTOMERS, DB_PATH, log_audit
 
 st.set_page_config(
     page_title="National Digital Banking & Credit Risk Platform",
@@ -2108,6 +2108,13 @@ with tab3:
                 if st.button(lbl, use_container_width=True):
                     with conn:
                         conn.execute("UPDATE ATM_card SET card_status = ? WHERE card_id = ?", (new_status, target_cust["card_id"]))
+                        log_audit(
+                            conn,
+                            actor="Bank Admin",
+                            action="CARD_BLOCKED" if new_status == "Blocked" else "CARD_UNBLOCKED",
+                            target=target_cust["masked_card"],
+                            details=f"Customer #{target_cust['customer_id']} ({target_cust['customer_name']}) card status set to {new_status}.",
+                        )
                     svc._failed_pin_attempts.pop(target_cust["card_num"], None)
                     st.success(f"Card `{target_cust['masked_card']}` set to **{new_status}**.")
                     st.rerun()
@@ -2115,12 +2122,26 @@ with tab3:
                 if st.button("Recalculate Client", use_container_width=True, type="primary"):
                     with conn:
                         res = ce.update_credit_score(conn, target_cust["customer_id"])
+                        log_audit(
+                            conn,
+                            actor="Bank Admin",
+                            action="SCORE_RECALCULATE",
+                            target=f"Customer #{target_cust['customer_id']} ({target_cust['customer_name']})",
+                            details=f"Recalculated I-Score to {res['score']} ({res['iscore_category']}, {res['risk_level']} Risk).",
+                        )
                     st.success(f"Updated **{target_cust['customer_name']}**: `{res['score']}` ({res['iscore_category']}).")
                     st.rerun()
             with btn_c3:
-                if st.button("Recalculate All 53", use_container_width=True):
+                if st.button(f"Recalculate All ({total_customers})", use_container_width=True):
                     with conn:
                         results = ce.recalculate_all(conn)
+                        log_audit(
+                            conn,
+                            actor="Bank Admin",
+                            action="SCORE_RECALCULATE_ALL",
+                            target=f"All {len(results)} Customers",
+                            details="Full portfolio Egyptian I-Score recalculation completed.",
+                        )
                     st.success(f"Recalculated all {len(results)} customer I-Scores.")
                     st.rerun()
 
@@ -2133,14 +2154,67 @@ with tab3:
             if st.button(f"Switch ATM #{target_atm['ATM_ID']} → {next_atm_status}", use_container_width=True):
                 with conn:
                     conn.execute("UPDATE ATM SET ATM_status = ? WHERE ATM_ID = ?", (next_atm_status, target_atm["ATM_ID"]))
+                    log_audit(
+                        conn,
+                        actor="Bank Admin",
+                        action="ATM_STATUS_CHANGE",
+                        target=f"ATM #{target_atm['ATM_ID']} ({short_atm_name(target_atm['ATM_location'])})",
+                        details=f"Terminal status changed to {next_atm_status}.",
+                    )
                 st.success(f"ATM #{target_atm['ATM_ID']} updated to **{next_atm_status}**.")
                 st.rerun()
 
-    # Full-Width Sub-Tabs for Customer Directory & ATM Audit Trail (Zero Table/Filter Clipping)
+        if "last_onboarded" not in st.session_state:
+            st.session_state.last_onboarded = None
+        if st.session_state.last_onboarded:
+            ob = st.session_state.last_onboarded
+            st.success(
+                f"Onboarded **{ob['customer_name']}** (`{ob['acc_number']}`) · "
+                f"Issued Card: `{ob['card_num']}` (Expires `{ob['expiry_date']}`) · "
+                f"Initial I-Score: **{ob['credit_score']}** ({ob['risk_level']} Risk). "
+                "Record this card number now — the Customer Directory masks it automatically."
+            )
+            st.session_state.last_onboarded = None
+
+        with st.expander("Onboard New Customer, Open Account & Issue ATM Card (DFD 1.0 & 2.0)", expanded=False):
+            with st.form("admin_onboard_form", border=False):
+                ob1, ob2, ob3 = st.columns(3, gap="medium")
+                with ob1:
+                    ob_fn = st.text_input("First Name", placeholder="Omar")
+                    ob_ln = st.text_input("Last Name", placeholder="Hassan")
+                    ob_ssn = st.text_input("National ID / SSN (Unique)", placeholder="901-22-4411")
+                with ob2:
+                    ob_zone = st.text_input("Residential Zone", value="Cairo Central")
+                    ob_phone = st.text_input("Phone", value="+20-100-555-0199")
+                    ob_email = st.text_input("Email (Optional)", placeholder="omar.hassan@example.com")
+                with ob3:
+                    ob_type = st.selectbox("Account Type", ["Checking", "Savings"])
+                    ob_bal = st.number_input("Opening Deposit ($)", min_value=0.0, max_value=100000.0, value=1500.0, step=100.0)
+                    ob_pin = st.text_input("Initial 4-Digit PIN", type="password", max_chars=4, placeholder="••••")
+                if st.form_submit_button("Create Customer, Account & Issue Card", type="primary"):
+                    try:
+                        created = svc.onboard_customer(
+                            first_name=ob_fn,
+                            last_name=ob_ln,
+                            ssn=ob_ssn,
+                            zone=ob_zone,
+                            phone=ob_phone,
+                            email=ob_email,
+                            acc_type=ob_type,
+                            initial_balance=ob_bal,
+                            pin=ob_pin,
+                        )
+                        st.session_state.last_onboarded = created
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+
+    # Full-Width Sub-Tabs for Customer Directory, ATM Audit Trail & Security Audit Log
     with st.container(border=True):
-        dir_tab, audit_tab = st.tabs([
-            "Customer Directory (53 Profiles)",
+        dir_tab, audit_tab, sec_tab = st.tabs([
+            f"Customer Directory ({total_customers} Profiles)",
             "ATM Audit Trail (Recent Logs)",
+            "Security & Admin Audit Log",
         ])
 
         with dir_tab:
@@ -2218,6 +2292,29 @@ with tab3:
                 }
                 for r in filt_tx
             ]), use_container_width=True, hide_index=True, height=390)
+
+        with sec_tab:
+            st.markdown(
+                '<div class="section-eyebrow">Regulatory &amp; Compliance Trail</div>'
+                '<div class="section-heading">Security &amp; Administrative Audit Log (Who, What, When)</div>'
+                '<div class="section-desc">Tracks onboarding, card blocks/unblocks, PIN updates, manual score recalculations, and ATM fleet status changes (CBE Law 194/2020 &amp; AML Law 80/2002).</div>',
+                unsafe_allow_html=True,
+            )
+            audit_rows = [dict(r) for r in svc.list_audit_logs(limit=100)]
+            if audit_rows:
+                st.dataframe(pd.DataFrame([
+                    {
+                        "Audit ID": r["audit_id"],
+                        "Timestamp": r["created_at"],
+                        "Actor": r["actor"],
+                        "Action": r["action"],
+                        "Target": r["target"],
+                        "Details": r["details"],
+                    }
+                    for r in audit_rows
+                ]), use_container_width=True, hide_index=True, height=360)
+            else:
+                st.info("No administrative or security events recorded yet. Card changes, onboarding, PIN updates, and recalculations appear here automatically.")
 
 
 # =========================================================================== #
